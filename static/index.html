@@ -10,6 +10,8 @@
     <!-- 代码高亮库（可选） -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css">
     <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/es/highlight.min.js"></script>
+    <!-- 知识图谱可视化库（本地化，不依赖外网 CDN） -->
+    <script src="/static/vendor/vis-network.min.js"></script>
 </head>
 <body>
     <div class="app-layout">
@@ -111,6 +113,15 @@
                         </svg>
                         <span>AI Ops 诊断</span>
                     </button>
+                    <button class="ai-ops-top-btn graph-top-btn" id="graphTopBtn" title="打开运维知识图谱">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M3 5a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z" stroke="currentColor" stroke-width="2"/>
+                            <path d="M17 8a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z" stroke="currentColor" stroke-width="2"/>
+                            <path d="M5 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0Z" stroke="currentColor" stroke-width="2"/>
+                            <path d="M5 7v10M19 10l-9.5 6.5" stroke="currentColor" stroke-width="1.5"/>
+                        </svg>
+                        <span>知识图谱</span>
+                    </button>
                 </div>
             </div>
             <div class="chat-container">
@@ -201,6 +212,34 @@
             <div class="loading-spinner"></div>
             <div class="loading-text">智能运维分析中，请稍候...</div>
             <div class="loading-subtext">后端正在处理，请耐心等待</div>
+        </div>
+    </div>
+
+    <!-- 运维知识图谱模态框 -->
+    <div class="graph-modal-overlay" id="graphModal" style="display:none;">
+        <div class="graph-modal">
+            <div class="graph-modal-header">
+                <div>
+                    <div class="graph-modal-title">运维知识图谱</div>
+                    <div class="graph-modal-sub">告警 · 服务 · 指标 · 经验 关系可视化</div>
+                </div>
+                <button class="graph-modal-close" id="graphModalClose" title="关闭">✕</button>
+            </div>
+            <div class="graph-modal-body">
+                <div class="graph-modal-toolbar">
+                    <div class="legend">
+                        <span class="legend-item"><i class="legend-dot" style="background:#4f9ef8"></i>服务</span>
+                        <span class="legend-item"><i class="legend-dot" style="background:#f56c6c"></i>告警</span>
+                        <span class="legend-item"><i class="legend-dot" style="background:#67c23a"></i>指标</span>
+                        <span class="legend-item"><i class="legend-dot" style="background:#e6a23c"></i>经验</span>
+                    </div>
+                    <div class="graph-modal-progress">
+                        <div class="progress-track"><div class="progress-fill" id="graphProgressFill"></div></div>
+                        <span class="progress-label" id="graphProgressLabel">准备加载图谱数据...</span>
+                    </div>
+                </div>
+                <div id="graphCanvas" class="graph-canvas"></div>
+            </div>
         </div>
     </div>
 

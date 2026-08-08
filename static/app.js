@@ -99,6 +99,9 @@ class SuperBizAgentApp {
         this.newChatBtn = document.getElementById('newChatBtn');
         this.aiOpsSidebarBtn = document.getElementById('aiOpsSidebarBtn');
         this.aiOpsTopBtn = document.getElementById('aiOpsTopBtn');
+        this.graphTopBtn = document.getElementById('graphTopBtn');
+        this.graphModal = document.getElementById('graphModal');
+        this.graphModalClose = document.getElementById('graphModalClose');
         this.demoSelectorBtn = document.getElementById('demoSelectorBtn');
         this.demoSelectorWrapper = document.getElementById('demoSelectorWrapper');
         this.demoDropdown = document.getElementById('demoDropdown');
@@ -139,6 +142,14 @@ class SuperBizAgentApp {
         }
         if (this.aiOpsTopBtn) {
             this.aiOpsTopBtn.addEventListener('click', () => this.triggerAIOps());
+        }
+
+        // 知识图谱按钮
+        if (this.graphTopBtn) {
+            this.graphTopBtn.addEventListener('click', () => this.openGraphModal());
+        }
+        if (this.graphModalClose) {
+            this.graphModalClose.addEventListener('click', () => this.closeGraphModal());
         }
 
         // 链路演示下拉选择器
@@ -1648,6 +1659,173 @@ class SuperBizAgentApp {
         const div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;
+    }
+
+    // ==================== 运维知识图谱 ====================
+
+    // 打开知识图谱模态框并加载数据
+    async openGraphModal() {
+        if (this.graphModal) {
+            this.graphModal.style.display = 'flex';
+            // 每次打开都重新加载
+            this.setGraphProgress(5, '连接后端服务...');
+            await this.fetchGraphData();
+        }
+    }
+
+    closeGraphModal() {
+        if (this.graphModal) {
+            this.graphModal.style.display = 'none';
+            // 销毁图谱实例，避免占用资源
+            if (this.graphNetwork) {
+                this.graphNetwork.destroy();
+                this.graphNetwork = null;
+            }
+        }
+    }
+
+    setGraphProgress(pct, label) {
+        const fill = document.getElementById('graphProgressFill');
+        const text = document.getElementById('graphProgressLabel');
+        if (fill) fill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+        if (text && label) text.textContent = label;
+    }
+
+    // 从后端 SSE 拉取图谱数据（apiBaseUrl 已含 /api 前缀，见第 4 行）
+    async fetchGraphData() {
+        const url = `${this.apiBaseUrl}/demo/graph`;
+        const stepProgress = { init: 15, topology: 35, alerts: 55, experiences: 75, graph: 90, done: 100 };
+        try {
+            const resp = await fetch(url, { method: 'POST' });
+            if (!resp.ok) {
+                this.setGraphProgress(100, `后端返回错误 HTTP ${resp.status}，请确认服务已启动`);
+                return;
+            }
+            const reader = resp.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            let buffer = '';
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+                const events = buffer.split('\n\n');
+                buffer = events.pop();
+                for (const raw of events) {
+                    for (const line of raw.split('\n')) {
+                        if (!line.startsWith('data: ')) continue;
+                        let evt;
+                        try { evt = JSON.parse(line.slice(6)); } catch (e) { continue; }
+                        const step = evt.step, status = evt.status;
+                        const pct = stepProgress[step] != null ? stepProgress[step] : 0;
+                        if (status === 'running') {
+                            this.setGraphProgress(pct, `『${evt.title || step}』…`);
+                        } else if (status === 'success') {
+                            this.setGraphProgress(pct, `『${evt.title || step}』完成 — ${evt.detail || ''}`);
+                        }
+                        if (step === 'graph' && status === 'success' && evt.data && evt.data.graph) {
+                            const g = evt.data.graph;
+                            setTimeout(() => this.renderGraphModal(g.nodes, g.edges), 100);
+                        }
+                        if (step === 'done' && status === 'success') {
+                            this.setGraphProgress(100, evt.detail || '图谱加载完成');
+                        }
+                    }
+                }
+            }
+        } catch (e) {
+            console.error('图谱数据加载失败:', e);
+            this.setGraphProgress(100, '无法连接后端服务，请先启动项目');
+        }
+    }
+
+    // 图谱节点中英映射表
+    graphNodeNameMap() {
+        return {
+            // 服务
+            'api-gateway-service': 'API网关',
+            'payment-service': '支付服务',
+            'data-sync-service': '数据同步',
+            'order-service': '订单服务',
+            'user-service': '用户服务',
+            'mysql-master': 'MySQL主库',
+            'redis-cache': 'Redis缓存',
+            'mq-message-queue': '消息队列',
+            'localhost': '本机',
+            'python': 'Python进程',
+            // 告警
+            'HighCPUUsage': 'CPU使用率过高',
+            'HighMemoryUsage': '内存使用率过高',
+            'HighDiskUsage': '磁盘使用率过高',
+            'HighLoadAverage': '系统负载过高',
+            'ServiceUnavailable': '服务不可用',
+            'SlowResponse': '响应缓慢',
+            'HighErrorRate': '错误率过高',
+            // 指标
+            'cpu_usage_percent': 'CPU使用率',
+            'memory_usage_percent': '内存使用率',
+            'disk_usage_percent': '磁盘使用率',
+            'load_average': '系统负载',
+            'request_latency_ms': '请求延迟',
+            'error_rate_percent': '错误率'
+        };
+    }
+
+    // 把英文节点名转成中文（含经验节点规则）
+    graphNodeLabel(nodeName, group) {
+        const raw = String(nodeName || '');
+        const nameMap = this.graphNodeNameMap();
+        // 精确映射
+        if (nameMap[raw]) return nameMap[raw];
+        // 经验节点：exp:xxx 或 exp:Alert:service
+        if (group === 'experience' || raw.startsWith('exp:')) {
+            // 尝试从经验名提取告警关键词
+            const lower = raw.toLowerCase();
+            if (lower.includes('cpu')) return 'CPU排查经验';
+            if (lower.includes('memory') || lower.includes('mem')) return '内存排查经验';
+            if (lower.includes('disk')) return '磁盘排查经验';
+            if (lower.includes('service') || lower.includes('unavailable')) return '服务排查经验';
+            if (lower.includes('slow') || lower.includes('response')) return '响应排查经验';
+            return '运维经验';
+        }
+        return raw;
+    }
+
+    // 用 vis-network 渲染图谱
+    renderGraphModal(nodesData, edgesData) {
+        if (typeof vis === 'undefined' || typeof vis.Network === 'undefined') {
+            console.warn('vis-network 未加载');
+            return;
+        }
+        const container = document.getElementById('graphCanvas');
+        if (!container) return;
+        const typeColors = { service: '#4f9ef8', alert: '#f56c6c', metric: '#67c23a', experience: '#e6a23c' };
+        const typeShapes = { service: 'dot', alert: 'diamond', metric: 'square', experience: 'box' };
+
+        const nodes = new vis.DataSet((nodesData || []).map(n => ({
+            id: String(n.id),
+            label: this.graphNodeLabel(n.label || n.id, n.group),
+            color: { background: typeColors[n.group] || '#909399', border: '#2c3e50' },
+            shape: typeShapes[n.group] || 'dot',
+            font: { color: '#1f2933', size: 13 }
+        })));
+        const edges = new vis.DataSet((edgesData || []).map((e, i) => ({
+            id: i, from: String(e.from), to: String(e.to),
+            label: String(e.label || ''),
+            arrows: { to: { enabled: true, scaleFactor: 0.5 } },
+            color: { color: '#9aa5b1' }, font: { color: '#7b8794', size: 10 }
+        })));
+
+        if (this.graphNetwork) { this.graphNetwork.destroy(); }
+        this.graphNetwork = new vis.Network(container, { nodes, edges }, {
+            nodes: { borderWidth: 1.5, size: 14 },
+            edges: { width: 1.2, smooth: { type: 'continuous' } },
+            physics: {
+                enabled: true,
+                barnesHut: { gravitationalConstant: -3000, centralGravity: 0.3, springLength: 130, springConstant: 0.04, damping: 0.4 },
+                stabilization: { iterations: 150 }
+            },
+            interaction: { hover: true, tooltipDelay: 200, navigationButtons: true, keyboard: false }
+        });
     }
 
     // 触发智能运维（点击智能运维按钮时直接调用）
