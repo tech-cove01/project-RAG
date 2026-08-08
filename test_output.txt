@@ -1,0 +1,72 @@
+RAG 数据清洗演示
+enable_vlm = True  (true 才会调真实视觉模型)
+zhipu_vlm_model = glm-4.6v-flash
+
+============================================================
+案例: 真实原生表格 PDF  (test_real_table.pdf)
+============================================================
+source         : test_real_table.pdf
+total_chunks   : 2
+ocr_used       : False
+low_confidence : 0
+encrypted_skip : False
+  --- chunk_id=1 type=text page=1
+      content: 第一章 运维监控概述\n本节介绍核心监控指标.探索 智能运维,需要关注 指标 与 日志.\n指标阈值\n说明\nCPU 80% 使用率过高告警\n内存70% OOM 风险...
+  --- chunk_id=2 type=table page=1
+      table_summary: 表格：指标   阈值   说明；示例：---   --- …
+      table_md:
+| 指标 | 阈值 | 说明 |
+| --- | --- | --- |
+| CPU | 80% | 使用率过高告警 |
+| 内存 | 70% | OOM 风险 |
+| 磁盘 | 60% | 容量预警 |
+
+============================================================
+案例: 文本竖线表格 PDF  (test_text_table.pdf)
+============================================================
+source         : test_text_table.pdf
+total_chunks   : 1
+ocr_used       : False
+low_confidence : 0
+encrypted_skip : False
+  --- chunk_id=1 type=text page=1
+      content: 附录:常用命令对照\n命令 | 作用 | 示例\npython run.py | 启动服务 | python run.py --debug\ndocker up | ...
+
+============================================================
+案例: 纯文本 MD（断词+去重）  (test_doc.md)
+============================================================
+source         : test_doc.md
+total_chunks   : 4
+ocr_used       : False
+low_confidence : 0
+encrypted_skip : False
+  --- chunk_id=1 type=text page=1
+      content: # 智能运维手册
+  --- chunk_id=2 type=text page=1
+      content: 探索 大模型在运维中的应用,需要关注 指标 与 日志;这是核心能力.
+  --- chunk_id=3 type=text page=1
+      content: 系统监控需要关注 指标 与 日志;这是核心能力.
+  --- chunk_id=4 type=text page=1
+      content: (重复测试去重)系统监控需要关注 指标 与 日志;这是核心能力.
+
+============================================================
+案例: 扫描件 PDF（无文本层→OCR）  (test_scan.pdf)
+============================================================
+source         : test_scan.pdf
+total_chunks   : 1
+ocr_used       : True
+low_confidence : 0
+encrypted_skip : False
+  --- chunk_id=1 type=image page=1
+      content: 图片为流程图，包含三个矩形框及两条连接线。左侧有一个浅蓝色矩形框，右侧有一个浅绿色矩形框，浅蓝色矩形框通过一条水平线与浅绿色矩形框相连；浅绿色矩形框通过一条斜线...
+
+============================================================
+案例: 独立图片（多模态描述）  (test_image.png)
+============================================================
+source         : test_image.png
+total_chunks   : 1
+ocr_used       : False
+low_confidence : 1
+encrypted_skip : False
+  --- chunk_id=1 type=image page=1
+      content: [清洗警告：该段落存在低置信度文字]\n[清洗警告：视觉模型触发限流(429)，已跳过图片描述，后续清洗流程继续]
