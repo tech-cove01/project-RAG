@@ -9,8 +9,9 @@
     'use strict';
 
     // 后端服务地址（FastAPI 默认 9900）。若改为其他端口，调整此处即可。
+    // 注意：FastAPI 的 demo 路由前缀是 /api（见 app/main.py include_router prefix="/api"）
     const API_BASE = window.GRAPH_API_BASE || 'http://127.0.0.1:9900';
-    const GRAPH_URL = API_BASE + '/demo/graph';
+    const GRAPH_URL = API_BASE + '/api/demo/graph';
 
     // vis-network 力导向图选项
     const NETWORK_OPTIONS = {

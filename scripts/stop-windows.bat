@@ -1,5 +1,7 @@
 @echo off
 chcp 65001 >nul
+REM 跳转到项目根目录，保证 vector-database.yml 相对路径正确
+cd /d "%~dp0.."
 echo ====================================
 echo 停止 SuperBizAgent 服务
 echo ====================================

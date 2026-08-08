@@ -12,7 +12,8 @@ param(
 )
 
 $ErrorActionPreference = "Continue"
-$ProjectRoot = Split-Path -Parent $MyInvocation.MyCommand.Definition
+# 脚本位于 scripts/，其上一级即项目根目录，保证 .venv、app、mcp_servers 等相对路径正确
+$ProjectRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Definition)
 Set-Location $ProjectRoot
 
 # Use 127.0.0.1 (IPv4) explicitly: the server binds 0.0.0.0:9900 only, and

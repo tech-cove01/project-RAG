@@ -2,6 +2,9 @@
 chcp 65001 >nul
 setlocal enabledelayedexpansion
 
+REM 跳转到项目根目录（脚本位于 scripts/，上一级即项目根），保证相对路径正确
+cd /d "%~dp0.."
+
 echo ====================================
 echo 启动 SuperBizAgent 服务
 echo ====================================

@@ -2,6 +2,8 @@
 # Usage: .\stop.ps1   (or powershell -ExecutionPolicy Bypass -File stop.ps1)
 
 $ErrorActionPreference = "Continue"
+# 定位到项目根目录（脚本位于 scripts/，上一级即项目根），保证 vector-database.yml 路径正确
+Set-Location (Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Definition))
 
 function Step($msg) { Write-Host ""; Write-Host "==== $msg ====" -ForegroundColor Cyan }
 function Ok($msg)   { Write-Host "  [OK]   $msg" -ForegroundColor Green }
