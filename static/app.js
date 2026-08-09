@@ -1790,6 +1790,20 @@ class SuperBizAgentApp {
         return raw;
     }
 
+    // 图谱关系（边）类型中英映射
+    graphEdgeLabel(relType) {
+        const relMap = {
+            'depends_on': '依赖',
+            'affects': '影响',
+            'detects_on': '监测',
+            'produces': '产生',
+            'derived_from': '沉淀自',
+            'about': '关于',
+            'related_alert': '关联告警'
+        };
+        return relMap[relType] || relType;
+    }
+
     // 用 vis-network 渲染图谱
     renderGraphModal(nodesData, edgesData) {
         if (typeof vis === 'undefined' || typeof vis.Network === 'undefined') {
@@ -1810,7 +1824,7 @@ class SuperBizAgentApp {
         })));
         const edges = new vis.DataSet((edgesData || []).map((e, i) => ({
             id: i, from: String(e.from), to: String(e.to),
-            label: String(e.label || ''),
+            label: this.graphEdgeLabel(e.label || ''),
             arrows: { to: { enabled: true, scaleFactor: 0.5 } },
             color: { color: '#9aa5b1' }, font: { color: '#7b8794', size: 10 }
         })));
