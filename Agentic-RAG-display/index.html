@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Agentic RAG 智能运维平台 · AIOps 辅助排障 · RAG 问答 · Plan-Execute-Replan 诊断 · MCP 工具链">
+    <meta property="og:title" content="Agentic RAG 智能运维平台">
+    <meta property="og:description" content="基于 LangGraph 的 Agentic RAG AIOps 平台，实现问题自动应答与故障智能排查的一体化服务。">
+    <meta property="og:type" content="website">
+    <title>Agentic RAG 智能运维平台 — 项目展示</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+</head>
+<body>
+    <header class="site-header">
+        <div class="nav-inner">
+            <a class="brand" href="#top">
+                <span class="brand-mark">AR</span>
+                <span class="brand-name">Agentic RAG · AIOps</span>
+            </a>
+            <nav class="nav-links" aria-label="页内导航">
+                <a href="#overview">概览</a>
+                <a href="#highlights">核心亮点</a>
+                <a href="#architecture">系统架构</a>
+                <a href="#tech">技术栈</a>
+                <a href="#runs">运行实录</a>
+            </nav>
+        </div>
+    </header>
+
+    <main id="top">
+
+        <!-- ===================== HERO ===================== -->
+        <section class="hero">
+            <div class="hero-meta">
+                <span class="eyebrow">Project Showcase</span>
+                <span class="hero-rule"></span>
+                <span class="eyebrow-sub">独立开发 · 2026.04 — 2026.05</span>
+            </div>
+            <h1 class="hero-title">
+                <span class="line-1">Agentic RAG</span>
+                <span class="line-2">智能运维平台</span>
+            </h1>
+            <p class="hero-deck">
+                整合知识库、智能对话与实时监控能力的 AIOps 辅助排障平台，实现
+                <em>问题自动应答</em> 与 <em>故障智能排查</em> 的一体化服务。
+            </p>
+            <div class="hero-actions">
+                <a class="btn btn-primary" href="#highlights">浏览核心能力</a>
+                <a class="btn btn-ghost" href="#runs">查看运行实录</a>
+            </div>
+            <div class="hero-scroll" aria-hidden="true">
+                <span>滚动阅读</span>
+                <span class="scroll-line"></span>
+            </div>
+        </section>
+
+        <!-- ===================== OVERVIEW ===================== -->
+        <section class="section" id="overview">
+            <div class="section-head">
+                <span class="section-no">01</span>
+                <div class="section-title-wrap">
+                    <h2 class="section-title">项目概览</h2>
+                    <p class="section-sub">Overview</p>
+                </div>
+            </div>
+            <div class="overview-grid">
+                <div class="overview-lede">
+                    <p>
+                        基于 LangGraph 的 Agentic RAG AIOps 平台，通过 <strong>RAG 问答 Agent</strong> 与
+                        <strong>Plan-Execute-Replan 诊断工作流</strong>，打通知识库、Prometheus 指标、日志与
+                        MCP 工具，实现问题自动应答与故障智能排查的一体化服务，并靠经验库闭环与多级缓存持续
+                        优化准确率与响应性能。
+                    </p>
+                </div>
+                <dl class="overview-stats">
+                    <div class="stat">
+                        <dt>双工作流</dt>
+                        <dd>RAG 问答 + 诊断编排</dd>
+                    </div>
+                    <div class="stat">
+                        <dt>实时监控</dt>
+                        <dd>Prometheus 指标 · 日志 · MCP</dd>
+                    </div>
+                    <div class="stat">
+                        <dt>经验闭环</dt>
+                        <dd>沉淀 · 去重 · 复用</dd>
+                    </div>
+                    <div class="stat">
+                        <dt>多级缓存</dt>
+                        <dd>命中 4.3ms · 时延降 99.98%</dd>
+                    </div>
+                </dl>
+            </div>
+        </section>
+
+        <!-- ===================== HIGHLIGHTS ===================== -->
+        <section class="section section-alt" id="highlights">
+            <div class="section-head">
+                <span class="section-no">02</span>
+                <div class="section-title-wrap">
+                    <h2 class="section-title">核心亮点</h2>
+                    <p class="section-sub">Highlights</p>
+                </div>
+            </div>
+
+            <div class="hl-list">
+                <article class="hl-item">
+                    <div class="hl-index">01</div>
+                    <div class="hl-body">
+                        <h3 class="hl-title">Agentic RAG 与复杂任务诊断</h3>
+                        <p class="hl-text">
+                            基于 LangGraph 构建 RAG 问答与 Plan-Execute-Replan 双工作流，重复/高频问题命中
+                            多级缓存直接返回，复杂排障任务走工具链诊断，实现按需选路；搭建
+                            「全局规划 — 按需检索 — 智能诊断 — 建议生成」闭环，并引入 Replanner、最大执行步数及
+                            收敛阈值机制，将故障响应耗时压缩至约 2 分钟，并防止出现推理死循环。
+                        </p>
+                        <div class="hl-tags">
+                            <span>LangGraph</span><span>ReAct</span><span>Replanner</span><span>SSE 流式</span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="hl-item">
+                    <div class="hl-index">02</div>
+                    <div class="hl-body">
+                        <h3 class="hl-title">Agentic RAG 与运维经验自学习闭环</h3>
+                        <p class="hl-text">
+                            基于 MCP 将 Prometheus 指标、内部日志及私有文档统一封装为 Agent 可动态调用的工具，
+                            打通异构数据孤岛；构建「处理 → 沉淀 → 复用」经验库，诊断完成后自动沉淀告警特征、
+                            根因与排查步骤，同类告警再发生直接复用历史经验、越用越准；并采用「精确匹配 +
+                            向量语义（≥0.85）」双轨去重防止经验库膨胀。
+                        </p>
+                        <div class="hl-tags">
+                            <span>MCP</span><span>经验库</span><span>双轨去重</span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="hl-item">
+                    <div class="hl-index">03</div>
+                    <div class="hl-body">
+                        <h3 class="hl-title">多级缓存与长会话性能优化</h3>
+                        <p class="hl-text">
+                            基于 Redis、Milvus 构建「高频 Q&A 库 — 会话语义缓存 — 大模型」多级缓存体系，通过
+                            问题归一化和相似度匹配减少重复模型调用，重复请求命中率达 100%，响应耗时由 28.6 秒
+                            降低至 4.3 毫秒，时延降低 99.98%。
+                        </p>
+                        <div class="hl-tags">
+                            <span>Redis</span><span>Milvus</span><span>会话语义缓存</span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="hl-item">
+                    <div class="hl-index">04</div>
+                    <div class="hl-body">
+                        <h3 class="hl-title">智能降级与统一可观测体系</h3>
+                        <p class="hl-text">
+                            设计「LLM 智能诊断 — 规则模板降级」双路径，在模型接口异常时，基于真实告警、指标及
+                            日志证据自动生成完整诊断报告；建设统一入口，集中监控缓存命中率、请求时延、诊断
+                            降级率、知识库容量及 Redis、Milvus 健康状态，提升系统稳定性与运维治理能力。
+                        </p>
+                        <div class="hl-tags">
+                            <span>降级兜底</span><span>可观测</span><span>Metrics</span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="hl-item">
+                    <div class="hl-index">05</div>
+                    <div class="hl-body">
+                        <h3 class="hl-title">运维知识图谱可视化</h3>
+                        <p class="hl-text">
+                            基于 SQLite 构建轻量运维知识图谱（8 服务 + 13 依赖边，涵盖依赖 / 影响 / 监测 / 产生 /
+                            沉淀自 / 关于 6 类关系），支持 BFS 1~2 跳关系检索，诊断经验沉淀自动写回图谱供关联
+                            分析，实现节点-关系可视化。
+                        </p>
+                        <div class="hl-tags">
+                            <span>SQLite</span><span>知识图谱</span><span>vis-network</span><span>BFS</span>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- ===================== ARCHITECTURE ===================== -->
+        <section class="section" id="architecture">
+            <div class="section-head">
+                <span class="section-no">03</span>
+                <div class="section-title-wrap">
+                    <h2 class="section-title">系统架构</h2>
+                    <p class="section-sub">Architecture</p>
+                </div>
+            </div>
+            <div class="arch-wrap">
+                <!-- 架构图占位：architecture/ 文件夹放入原型图后替换此块 -->
+                <div class="arch-placeholder" id="archPlaceholder">
+                    <div class="arch-svg" aria-hidden="true">
+                        <svg viewBox="0 0 800 320" role="img" aria-label="系统架构示意">
+                            <defs>
+                                <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5"
+                                    markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                                    <path d="M 0 0 L 10 5 L 0 10 z" fill="#1e3a5f"/>
+                                </marker>
+                            </defs>
+                            <!-- 上层：用户入口 -->
+                            <g class="arch-layer">
+                                <rect x="290" y="20" width="220" height="46" rx="6" class="arch-box arch-user"/>
+                                <text x="400" y="48" text-anchor="middle" class="arch-text">用户 / Web 前端</text>
+                            </g>
+                            <!-- 连接线 -->
+                            <line x1="400" y1="66" x2="400" y2="92" class="arch-line" marker-end="url(#arrow)"/>
+                            <!-- 中层：双工作流 -->
+                            <g class="arch-layer">
+                                <rect x="60" y="92" width="300" height="70" rx="6" class="arch-box arch-rag"/>
+                                <text x="210" y="122" text-anchor="middle" class="arch-label">RAG 问答 Agent</text>
+                                <text x="210" y="144" text-anchor="middle" class="arch-sub">知识检索 · ReAct · 多级缓存</text>
+                                <rect x="440" y="92" width="300" height="70" rx="6" class="arch-box arch-aiops"/>
+                                <text x="590" y="122" text-anchor="middle" class="arch-label">Plan-Execute-Replan</text>
+                                <text x="590" y="144" text-anchor="middle" class="arch-sub">诊断编排 · Replanner · 经验沉淀</text>
+                            </g>
+                            <!-- 连接线 -->
+                            <line x1="210" y1="162" x2="210" y2="188" class="arch-line" marker-end="url(#arrow)"/>
+                            <line x1="590" y1="162" x2="590" y2="188" class="arch-line" marker-end="url(#arrow)"/>
+                            <line x1="360" y1="127" x2="440" y2="127" class="arch-line" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+                            <!-- 下层：工具与存储 -->
+                            <g class="arch-layer">
+                                <rect x="40" y="188" width="210" height="60" rx="6" class="arch-box arch-tool"/>
+                                <text x="145" y="216" text-anchor="middle" class="arch-label">MCP 工具链</text>
+                                <text x="145" y="236" text-anchor="middle" class="arch-sub">Prometheus · 日志 · 监控</text>
+                                <rect x="300" y="188" width="200" height="60" rx="6" class="arch-box arch-store"/>
+                                <text x="400" y="216" text-anchor="middle" class="arch-label">向量库 / 缓存</text>
+                                <text x="400" y="236" text-anchor="middle" class="arch-sub">Milvus · Redis</text>
+                                <rect x="550" y="188" width="210" height="60" rx="6" class="arch-box arch-kb"/>
+                                <text x="655" y="216" text-anchor="middle" class="arch-label">经验库 / 知识图谱</text>
+                                <text x="655" y="236" text-anchor="middle" class="arch-sub">SQLite · BFS 检索</text>
+                            </g>
+                        </svg>
+                    </div>
+                    <p class="arch-note">架构图占位 — 原图将存放于 <code>architecture/</code> 文件夹</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================== TECH STACK ===================== -->
+        <section class="section section-alt" id="tech">
+            <div class="section-head">
+                <span class="section-no">04</span>
+                <div class="section-title-wrap">
+                    <h2 class="section-title">技术栈</h2>
+                    <p class="section-sub">Tech Stack</p>
+                </div>
+            </div>
+            <ul class="tech-list">
+                <li><span class="tech-name">Python</span><span class="tech-cat">Language</span></li>
+                <li><span class="tech-name">FastAPI</span><span class="tech-cat">Web Framework</span></li>
+                <li><span class="tech-name">LangChain</span><span class="tech-cat">LLM Framework</span></li>
+                <li><span class="tech-name">LangGraph</span><span class="tech-cat">Agent Orchestration</span></li>
+                <li><span class="tech-name">MCP</span><span class="tech-cat">Model Context Protocol</span></li>
+                <li><span class="tech-name">Redis</span><span class="tech-cat">Cache</span></li>
+                <li><span class="tech-name">Milvus</span><span class="tech-cat">Vector Database</span></li>
+                <li><span class="tech-name">SQLite</span><span class="tech-cat">Graph Storage</span></li>
+                <li><span class="tech-name">vis-network</span><span class="tech-cat">Graph Visualization</span></li>
+                <li><span class="tech-name">Dify</span><span class="tech-cat">Prototype Design</span></li>
+            </ul>
+        </section>
+
+        <!-- ===================== RUN RECORDS ===================== -->
+        <section class="section" id="runs">
+            <div class="section-head">
+                <span class="section-no">05</span>
+                <div class="section-title-wrap">
+                    <h2 class="section-title">运行实录</h2>
+                    <p class="section-sub">Run Records</p>
+                </div>
+            </div>
+            <div class="runs-placeholder">
+                <p>运行实录 / 演示截图将在此展示。</p>
+                <p class="runs-hint">材料整理中，敬请期待。</p>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <span>Agentic RAG 智能运维平台 · 项目展示</span>
+            <span class="footer-rule"></span>
+            <span>tech-cove01 · 2026</span>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>

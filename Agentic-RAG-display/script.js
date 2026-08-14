@@ -1,0 +1,89 @@
+/* ============================================================
+   Agentic RAG 智能运维平台 · 展示页交互
+   ============================================================ */
+
+(function () {
+    "use strict";
+
+    /* ---------- Reveal on scroll ---------- */
+    const revealEls = document.querySelectorAll(".section, .hl-item");
+
+    // 为内容块添加 reveal 动画（但不强制，避免破坏布局）
+    const prefersReduced = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    if (!prefersReduced) {
+        revealEls.forEach((el, i) => {
+            el.classList.add("reveal");
+            // 亮点条目稍微错开，制造节奏
+            if (el.classList.contains("hl-item")) {
+                el.style.transitionDelay = (i % 3) * 0.06 + "s";
+            }
+        });
+    }
+
+    const io = new IntersectionObserver(
+        (entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add("visible");
+                    io.unobserve(entry.target);
+                }
+            });
+        },
+        { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+    );
+
+    revealEls.forEach((el) => io.observe(el));
+
+    /* ---------- 导航高亮（滚动跟随） ---------- */
+    const sections = document.querySelectorAll("main section[id]");
+    const navLinks = document.querySelectorAll(".nav-links a");
+
+    const navSpy = new IntersectionObserver(
+        (entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    navLinks.forEach((link) => {
+                        const target = link.getAttribute("href").slice(1);
+                        link.style.color =
+                            target === entry.target.id
+                                ? getComputedStyle(
+                                      document.documentElement
+                                  ).getPropertyValue("--brand")
+                                : "";
+                    });
+                }
+            });
+        },
+        { rootMargin: "-40% 0px -55% 0px" }
+    );
+
+    sections.forEach((sec) => navSpy.observe(sec));
+
+    /* ---------- 平滑滚动（增强锚点） ---------- */
+    document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+        anchor.addEventListener("click", function (e) {
+            const targetId = this.getAttribute("href");
+            if (targetId.length > 1) {
+                const target = document.querySelector(targetId);
+                if (target) {
+                    e.preventDefault();
+                    target.scrollIntoView({ behavior: "smooth", block: "start" });
+                }
+            }
+        });
+    });
+
+    /* ---------- 运行实录占位提示（预留） ----------
+       未来放入真实截图后，可在此渲染画廊。
+       占位：提示材料整理中。 */
+    const runsSection = document.getElementById("runs");
+    if (runsSection) {
+        const note = runsSection.querySelector(".runs-hint");
+        if (note) {
+            note.textContent = "材料整理中，敬请期待 · 架构图位于 architecture/ 文件夹";
+        }
+    }
+})();
