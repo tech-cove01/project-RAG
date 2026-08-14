@@ -126,14 +126,28 @@
         });
     });
 
-    /* ---------- 运行实录占位提示（预留） ----------
-       未来放入真实截图后，可在此渲染画廊。
-       占位：提示材料整理中。 */
-    const runsSection = document.getElementById("runs");
-    if (runsSection) {
-        const note = runsSection.querySelector(".runs-hint");
-        if (note) {
-            note.textContent = "材料整理中，敬请期待 · 架构图位于 architecture/ 文件夹";
-        }
-    }
+    /* ---------- 运行实录：图片画廊轻交互 ----------
+       卡片点击放大查看（点击 body 任意处关闭） */
+    document.querySelectorAll(".runs-card img, .arch-figure img").forEach((img) => {
+        img.style.cursor = "zoom-in";
+        img.addEventListener("click", () => {
+            const overlay = document.createElement("div");
+            overlay.className = "img-zoom-overlay";
+            overlay.innerHTML =
+                `<button class="img-zoom-close" aria-label="关闭">×</button>` +
+                `<img src="${img.src}" alt="${img.alt}">`;
+            document.body.appendChild(overlay);
+            document.body.style.overflow = "hidden";
+
+            function close() {
+                overlay.remove();
+                document.body.style.overflow = "";
+            }
+            overlay.addEventListener("click", close);
+            overlay.querySelector(".img-zoom-close").addEventListener(
+                "click",
+                close
+            );
+        });
+    });
 })();
