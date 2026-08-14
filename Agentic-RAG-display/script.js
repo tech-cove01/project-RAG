@@ -5,6 +5,43 @@
 (function () {
     "use strict";
 
+    /* ---------- 主题切换（浅色 / 深色） ---------- */
+    const themeToggle = document.getElementById("themeToggle");
+    const root = document.documentElement;
+    const STORAGE_KEY = "ar-theme";
+
+    function applyTheme(theme) {
+        if (theme === "dark") {
+            root.setAttribute("data-theme", "dark");
+        } else {
+            root.removeAttribute("data-theme");
+        }
+        try {
+            localStorage.setItem(STORAGE_KEY, theme);
+        } catch (_) {
+            /* 隐私模式等场景忽略 */
+        }
+    }
+
+    // 初始化：优先读本地偏好，其次跟随系统
+    (function initTheme() {
+        let saved = null;
+        try {
+            saved = localStorage.getItem(STORAGE_KEY);
+        } catch (_) {
+            /* ignore */
+        }
+        const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        applyTheme(saved || (systemDark ? "dark" : "light"));
+    })();
+
+    if (themeToggle) {
+        themeToggle.addEventListener("click", () => {
+            const isDark = root.getAttribute("data-theme") === "dark";
+            applyTheme(isDark ? "light" : "dark");
+        });
+    }
+
     /* ---------- Reveal on scroll ---------- */
     const revealEls = document.querySelectorAll(".section, .hl-item");
 

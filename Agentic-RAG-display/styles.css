@@ -1,27 +1,30 @@
 /* ============================================================
    Agentic RAG 智能运维平台 · 项目展示
-   浅色精致 · 杂志编辑风 · 优雅克制
+   支持 浅色（默认）/ 深色 双主题，右上角切换
    ============================================================ */
 
 :root {
-    /* 色彩 — 纸感浅色 + 深蓝品牌 */
-    --bg: #f7f5f0;              /* 暖纸感底色 */
-    --bg-alt: #efebe2;          /* 章节交替底色 */
-    --surface: #fffdf8;         /* 卡片表面 */
-    --ink: #1a2430;             /* 主文字 */
-    --ink-soft: #5a6572;        /* 次要文字 */
-    --brand: #1e3a5f;           /* 深蓝品牌 */
-    --brand-soft: #3d5a80;      /* 品牌浅 */
-    --accent: #a47551;          /* 暖铜点缀（克制） */
-    --line: #ddd6c8;            /* 细线 */
+    /* ---------- 浅色主题（默认） ----------
+       浅色精致 · 杂志编辑风 · 优雅克制 */
+    --bg: #f7f5f0;
+    --bg-alt: #efebe2;
+    --surface: #fffdf8;
+    --surface-2: #f1ede4;
+    --ink: #1a2430;
+    --ink-soft: #5a6572;
+    --brand: #1e3a5f;
+    --brand-soft: #3d5a80;
+    --accent: #a47551;
+    --line: #ddd6c8;
     --line-strong: #c9c1b0;
     --tag-bg: #e9e4da;
+    --header-bg: rgba(247, 245, 240, 0.88);
+    --shadow-color: rgba(30, 58, 95, 0.08);
 
     /* 排版 */
     --font-display: "Georgia", "Times New Roman", serif;
     --font-body: "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
 
-    /* 间距节奏 */
     --sp-1: 0.5rem;
     --sp-2: 1rem;
     --sp-3: 2rem;
@@ -29,6 +32,26 @@
     --sp-5: 7rem;
 
     --container: 1120px;
+}
+
+/* ---------- 深色主题 ----------
+   深色科技极简 · 克制发光 · AIOps 记忆点 */
+[data-theme="dark"] {
+    --bg: #0d1420;
+    --bg-alt: #111a29;
+    --surface: #141f30;
+    --surface-2: #1a2740;
+    --ink: #e8eef6;
+    --ink-soft: #9fb0c6;
+    --brand: #7fb0ff;
+    --brand-soft: #5c8fe0;
+    --accent: #e0a86f;
+    --line: #24344a;
+    --line-strong: #33507a;
+    --tag-bg: #1c2c44;
+    --header-bg: rgba(13, 20, 32, 0.86);
+    --shadow-color: rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
 }
 
 * {
@@ -47,6 +70,7 @@ body {
     color: var(--ink);
     line-height: 1.75;
     -webkit-font-smoothing: antialiased;
+    transition: background-color 0.4s ease, color 0.4s ease;
 }
 
 ::selection {
@@ -59,7 +83,7 @@ body {
     position: sticky;
     top: 0;
     z-index: 50;
-    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    background: var(--header-bg);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--line);
 }
@@ -71,6 +95,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 1.5rem;
 }
 
 .brand {
@@ -79,6 +104,7 @@ body {
     gap: 0.7rem;
     text-decoration: none;
     color: var(--ink);
+    white-space: nowrap;
 }
 
 .brand-mark {
@@ -116,6 +142,45 @@ body {
 
 .nav-links a:hover {
     color: var(--brand);
+}
+
+/* ---------- 主题切换按钮 ---------- */
+.theme-toggle {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    border-radius: 50%;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.25s;
+}
+
+.theme-toggle:hover {
+    border-color: var(--brand);
+    color: var(--brand);
+    transform: rotate(15deg);
+}
+
+.theme-toggle svg {
+    width: 1.2rem;
+    height: 1.2rem;
+}
+
+.theme-toggle .icon-moon {
+    display: none;
+}
+
+[data-theme="dark"] .theme-toggle .icon-sun {
+    display: none;
+}
+
+[data-theme="dark"] .theme-toggle .icon-moon {
+    display: block;
 }
 
 /* ---------- Hero ---------- */
@@ -216,6 +281,7 @@ body {
 .btn-ghost {
     border: 1px solid var(--line-strong);
     color: var(--ink);
+    background: transparent;
 }
 
 .btn-ghost:hover {
@@ -427,7 +493,7 @@ body {
 }
 
 .arch-box {
-    fill: var(--surface);
+    fill: var(--surface-2);
     stroke-width: 1.5;
 }
 
@@ -443,8 +509,8 @@ body {
     stroke-width: 1.5;
 }
 
-.arch-text {
-    font-size: 15px;
+.arch-text,
+.arch-label {
     fill: var(--ink);
     font-family: var(--font-body);
 }
@@ -452,8 +518,6 @@ body {
 .arch-label {
     font-size: 14px;
     font-weight: 600;
-    fill: var(--ink);
-    font-family: var(--font-body);
 }
 
 .arch-sub {
@@ -573,12 +637,18 @@ body {
         grid-template-columns: 1fr;
         gap: var(--sp-3);
     }
+    .nav-inner {
+        flex-wrap: wrap;
+    }
+    .nav-links {
+        order: 3;
+        width: 100%;
+        justify-content: center;
+        gap: 1.2rem;
+    }
 }
 
 @media (max-width: 680px) {
-    .nav-links {
-        gap: 1rem;
-    }
     .nav-links a {
         font-size: 0.8rem;
     }
