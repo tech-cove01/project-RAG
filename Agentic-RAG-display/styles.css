@@ -171,16 +171,22 @@ body {
     height: 1.2rem;
 }
 
-.theme-toggle .icon-moon {
+/* 深色主题时显示太阳（提示可切换到浅色）
+   浅色主题时显示月亮（提示可切换到深色） */
+.theme-toggle .icon-sun {
     display: none;
+}
+
+.theme-toggle .icon-moon {
+    display: block;
 }
 
 [data-theme="dark"] .theme-toggle .icon-sun {
-    display: none;
+    display: block;
 }
 
 [data-theme="dark"] .theme-toggle .icon-moon {
-    display: block;
+    display: none;
 }
 
 /* ---------- Hero ---------- */

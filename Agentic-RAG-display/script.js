@@ -23,7 +23,7 @@
         }
     }
 
-    // 初始化：优先读本地偏好，其次跟随系统
+    // 初始化：默认深色；仅当用户之前显式选择过浅色时才用浅色
     (function initTheme() {
         let saved = null;
         try {
@@ -31,16 +31,29 @@
         } catch (_) {
             /* ignore */
         }
-        const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-        applyTheme(saved || (systemDark ? "dark" : "light"));
+        // 未保存过偏好时，一律使用深色作为默认
+        applyTheme(saved === "light" ? "light" : "dark");
     })();
+
+    // 更新切换按钮的可访问提示（深色 → 提示可切浅色）
+    function updateToggleHint() {
+        if (!themeToggle) return;
+        const isDark = root.getAttribute("data-theme") === "dark";
+        themeToggle.title = isDark
+            ? "切换到浅色风格"
+            : "切换到深色风格";
+        themeToggle.setAttribute("aria-label", themeToggle.title);
+    }
 
     if (themeToggle) {
         themeToggle.addEventListener("click", () => {
             const isDark = root.getAttribute("data-theme") === "dark";
             applyTheme(isDark ? "light" : "dark");
+            updateToggleHint();
         });
     }
+
+    updateToggleHint();
 
     /* ---------- Reveal on scroll ---------- */
     const revealEls = document.querySelectorAll(".section, .hl-item");
