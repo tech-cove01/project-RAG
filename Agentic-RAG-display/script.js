@@ -128,7 +128,7 @@
 
     /* ---------- 运行实录：图片画廊轻交互 ----------
        卡片点击放大查看（点击 body 任意处关闭） */
-    document.querySelectorAll(".runs-card img, .arch-figure img").forEach((img) => {
+    document.querySelectorAll(".runs-card img, .proto-figure img").forEach((img) => {
         img.style.cursor = "zoom-in";
         img.addEventListener("click", () => {
             const overlay = document.createElement("div");

@@ -23,6 +23,7 @@
                 <a href="#highlights">核心亮点</a>
                 <a href="#architecture">系统架构</a>
                 <a href="#tech">技术栈</a>
+                <a href="#prototype">Dify 原型</a>
                 <a href="#runs">运行实录</a>
             </nav>
             <button class="theme-toggle" id="themeToggle" type="button"
@@ -205,16 +206,49 @@
                 </div>
             </div>
             <div class="arch-wrap">
-                <figure class="arch-figure">
-                    <img src="architecture.png"
-                        alt="Plan-Execute-Replan 工作流原型图（Dify 设计稿）"
-                        loading="lazy">
-                    <figcaption>
-                        <span class="fig-tag">Dify 原型</span>
-                        Plan-and-Execute 工作流设计稿 · 故障规划 → 条件分支（METRIC / LOG / ELSE）
-                        → 监控数据 / 日志检索 / 知识检索 工具 → 高 / 低 LLM → 答案回写
-                    </figcaption>
-                </figure>
+                <div class="arch-svg" aria-hidden="true">
+                    <svg viewBox="0 0 800 320" role="img" aria-label="系统架构示意图">
+                        <defs>
+                            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5"
+                                markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                                <path d="M 0 0 L 10 5 L 0 10 z" fill="#9aa7b8"/>
+                            </marker>
+                        </defs>
+                        <!-- 上层：用户入口 -->
+                        <g class="arch-layer">
+                            <rect x="290" y="20" width="220" height="46" rx="6" class="arch-box arch-user"/>
+                            <text x="400" y="48" text-anchor="middle" class="arch-text">用户 / Web 前端</text>
+                        </g>
+                        <!-- 连接线 -->
+                        <line x1="400" y1="66" x2="400" y2="92" class="arch-line" marker-end="url(#arrow)"/>
+                        <!-- 中层：双工作流 -->
+                        <g class="arch-layer">
+                            <rect x="60" y="92" width="300" height="70" rx="6" class="arch-box arch-rag"/>
+                            <text x="210" y="122" text-anchor="middle" class="arch-label">RAG 问答 Agent</text>
+                            <text x="210" y="144" text-anchor="middle" class="arch-sub">知识检索 · ReAct · 多级缓存</text>
+                            <rect x="440" y="92" width="300" height="70" rx="6" class="arch-box arch-aiops"/>
+                            <text x="590" y="122" text-anchor="middle" class="arch-label">Plan-Execute-Replan</text>
+                            <text x="590" y="144" text-anchor="middle" class="arch-sub">诊断编排 · Replanner · 经验沉淀</text>
+                        </g>
+                        <!-- 连接线 -->
+                        <line x1="210" y1="162" x2="210" y2="188" class="arch-line" marker-end="url(#arrow)"/>
+                        <line x1="590" y1="162" x2="590" y2="188" class="arch-line" marker-end="url(#arrow)"/>
+                        <line x1="360" y1="127" x2="440" y2="127" class="arch-line" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+                        <!-- 下层：工具与存储 -->
+                        <g class="arch-layer">
+                            <rect x="40" y="188" width="210" height="60" rx="6" class="arch-box arch-tool"/>
+                            <text x="145" y="216" text-anchor="middle" class="arch-label">MCP 工具链</text>
+                            <text x="145" y="236" text-anchor="middle" class="arch-sub">Prometheus · 日志 · 监控</text>
+                            <rect x="300" y="188" width="200" height="60" rx="6" class="arch-box arch-store"/>
+                            <text x="400" y="216" text-anchor="middle" class="arch-label">向量库 / 缓存</text>
+                            <text x="400" y="236" text-anchor="middle" class="arch-sub">Milvus · Redis</text>
+                            <rect x="550" y="188" width="210" height="60" rx="6" class="arch-box arch-kb"/>
+                            <text x="655" y="216" text-anchor="middle" class="arch-label">经验库 / 知识图谱</text>
+                            <text x="655" y="236" text-anchor="middle" class="arch-sub">SQLite · BFS 检索</text>
+                        </g>
+                    </svg>
+                </div>
+                <p class="arch-caption">双工作流 · 打通知识库 / Prometheus 指标 / 日志 / MCP 工具</p>
             </div>
         </section>
 
@@ -241,10 +275,33 @@
             </ul>
         </section>
 
+        <!-- ===================== DIFY PROTOTYPE ===================== -->
+        <section class="section section-alt" id="prototype">
+            <div class="section-head">
+                <span class="section-no">05</span>
+                <div class="section-title-wrap">
+                    <h2 class="section-title">Dify 原型探索</h2>
+                    <p class="section-sub">Prototype</p>
+                </div>
+            </div>
+            <figure class="proto-figure">
+                <img src="architecture.png"
+                    alt="Dify 中绘制的 Plan-and-Execute 工作流原型图：开始 → 故障规划 → 条件分支（METRIC / LOG / ELSE）→ 监控数据 / 日志检索 / 知识检索 工具 → 高 / 低 LLM → 答案回写"
+                    loading="lazy">
+                <figcaption>
+                    <span class="fig-tag">Dify 原型</span>
+                    <span class="proto-caption-text">
+                        开发初期用 Dify 可视化编排验证「故障规划 → 按需检索 → 智能诊断 → 建议生成」闭环；
+                        后在 LangGraph 中以双工作流（RAG 问答 + Plan-Execute-Replan）落地实现。
+                    </span>
+                </figcaption>
+            </figure>
+        </section>
+
         <!-- ===================== RUN RECORDS ===================== -->
         <section class="section" id="runs">
             <div class="section-head">
-                <span class="section-no">05</span>
+                <span class="section-no">06</span>
                 <div class="section-title-wrap">
                     <h2 class="section-title">运行实录</h2>
                     <p class="section-sub">Run Records</p>
