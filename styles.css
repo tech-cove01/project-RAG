@@ -744,6 +744,52 @@ body {
     background: var(--line);
 }
 
+.footer-brand,
+.footer-meta {
+    white-space: nowrap;
+}
+
+.footer-links {
+    display: flex;
+    gap: 0.7rem;
+    flex-shrink: 0;
+}
+
+/* 小号按钮 */
+.btn-sm {
+    padding: 0.5rem 1rem;
+    font-size: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    border-radius: 3px;
+}
+
+.btn-sm svg {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+}
+
+.btn-ghost svg {
+    color: var(--brand);
+}
+
+@media (max-width: 760px) {
+    .footer-inner {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.8rem;
+    }
+    .footer-rule {
+        display: none;
+    }
+    .footer-links {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
 /* ---------- 图片放大层 ---------- */
 .img-zoom-overlay {
     position: fixed;
