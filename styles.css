@@ -295,6 +295,30 @@ body {
     color: var(--brand);
 }
 
+/* hero 区仓库链接按钮 */
+.btn-icon {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.btn-icon svg {
+    width: 1.05rem;
+    height: 1.05rem;
+    color: var(--brand);
+}
+
+.btn-icon:hover svg {
+    color: var(--brand);
+}
+
+.hero-actions-divider {
+    width: 1px;
+    height: 1.6rem;
+    background: var(--line-strong);
+    margin: 0 0.4rem;
+}
+
 .hero-scroll {
     display: flex;
     align-items: center;
