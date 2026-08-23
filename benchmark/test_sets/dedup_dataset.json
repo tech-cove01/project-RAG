@@ -1,0 +1,25 @@
+{
+  "_meta": {
+    "source": "人工构造",
+    "purpose": "运维经验库语义去重率评测（精确匹配 + 向量语义去重 >=0.85）",
+    "structure": "每组先写入一条 seed 经验，再用 slight_variant（告警名略有差异、语义相近）重复沉淀，统计去重后剩余条数"
+  },
+  "groups": [
+    {
+      "id": "cpu-dedup",
+      "alert_type": "HighCPUUsage",
+      "service": "data-sync-service",
+      "seed_summary": "CPU 使用率持续超过 80%，导致应用响应变慢、请求超时增加",
+      "slight_variant_alert_type": "HighCPUUsageLevel",
+      "variant_summary": "CPU 使用率过高，应用响应变慢、请求超时增多"
+    },
+    {
+      "id": "mem-dedup",
+      "alert_type": "HighMemoryUsage",
+      "service": "api-gateway",
+      "seed_summary": "内存使用率过高，存在 OOM 风险，服务可能出现重启",
+      "slight_variant_alert_type": "MemoryHighUsage",
+      "variant_summary": "内存占用过高，有 OOM 风险，服务可能重启"
+    }
+  ]
+}

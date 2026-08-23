@@ -1,0 +1,27 @@
+{
+  "services": [
+    {"name": "api-gateway-service", "type": "api", "env": "prod", "desc": "API 网关，统一入口"},
+    {"name": "payment-service", "type": "core", "env": "prod", "desc": "支付核心服务"},
+    {"name": "data-sync-service", "type": "data", "env": "prod", "desc": "数据同步服务"},
+    {"name": "order-service", "type": "biz", "env": "prod", "desc": "订单服务"},
+    {"name": "user-service", "type": "biz", "env": "prod", "desc": "用户服务"},
+    {"name": "mysql-master", "type": "middleware", "env": "prod", "desc": "主数据库"},
+    {"name": "redis-cache", "type": "middleware", "env": "prod", "desc": "Redis 缓存"},
+    {"name": "mq-message-queue", "type": "middleware", "env": "prod", "desc": "消息队列"}
+  ],
+  "dependencies": [
+    {"from": "api-gateway-service", "to": "payment-service", "rel": "depends_on", "weight": 1.0},
+    {"from": "api-gateway-service", "to": "order-service", "rel": "depends_on", "weight": 1.0},
+    {"from": "api-gateway-service", "to": "user-service", "rel": "depends_on", "weight": 1.0},
+    {"from": "payment-service", "to": "mysql-master", "rel": "depends_on", "weight": 1.0},
+    {"from": "payment-service", "to": "redis-cache", "rel": "depends_on", "weight": 0.8},
+    {"from": "payment-service", "to": "mq-message-queue", "rel": "depends_on", "weight": 0.8},
+    {"from": "order-service", "to": "mysql-master", "rel": "depends_on", "weight": 1.0},
+    {"from": "order-service", "to": "mq-message-queue", "rel": "depends_on", "weight": 0.8},
+    {"from": "user-service", "to": "mysql-master", "rel": "depends_on", "weight": 1.0},
+    {"from": "user-service", "to": "redis-cache", "rel": "depends_on", "weight": 0.7},
+    {"from": "data-sync-service", "to": "mysql-master", "rel": "depends_on", "weight": 0.9},
+    {"from": "data-sync-service", "to": "mq-message-queue", "rel": "depends_on", "weight": 0.9},
+    {"from": "data-sync-service", "to": "redis-cache", "rel": "depends_on", "weight": 0.5}
+  ]
+}

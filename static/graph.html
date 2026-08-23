@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>运维知识图谱可视化</title>
+    <!-- 图谱可视化库 -->
+    <script src="https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <link rel="stylesheet" href="graph.css">
+</head>
+<body>
+    <header class="graph-header">
+        <div class="header-left">
+            <div class="header-logo">🕸</div>
+            <div>
+                <h1>运维知识图谱</h1>
+                <p class="header-sub">告警 · 服务 · 指标 · 经验 关系可视化</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="stat-chip" id="statNodes" title="实体节点">— 节点</div>
+            <div class="stat-chip" id="statEdges" title="关系边">— 边</div>
+            <button id="btnReload" class="btn-reload">重新加载</button>
+        </div>
+    </header>
+
+    <div class="graph-toolbar">
+        <div class="legend">
+            <span class="legend-item"><i class="legend-dot" style="background:#4f9ef8"></i>服务</span>
+            <span class="legend-item"><i class="legend-dot" style="background:#f56c6c"></i>告警</span>
+            <span class="legend-item"><i class="legend-dot" style="background:#67c23a"></i>指标</span>
+            <span class="legend-item"><i class="legend-dot" style="background:#e6a23c"></i>经验</span>
+        </div>
+        <div class="progress" id="progressBar">
+            <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+            <span class="progress-label" id="progressLabel">准备加载图谱数据...</span>
+        </div>
+    </div>
+
+    <div class="graph-main">
+        <div id="graphCanvas" class="graph-canvas">
+            <div class="loading-overlay" id="loadingOverlay">
+                <div class="spinner"></div>
+                <div class="loading-text" id="loadingText">正在建立图谱...</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="graph.js"></script>
+</body>
+</html>
