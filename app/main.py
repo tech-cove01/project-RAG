@@ -74,16 +74,28 @@ vue_index = os.path.join(frontend_dist, "index.html")
 
 if os.path.exists(vue_index):
     # Vue 前端已构建，挂载构建产物为根路径（SPA history 模式）
+    # 先挂载 assets 等静态资源目录，确保 /assets/xxx.js 能返回真实文件
+    app.mount("/assets", StaticFiles(directory=os.path.join(frontend_dist, "assets")), name="vue-assets")
+
     @app.get("/")
     async def root():
         return FileResponse(vue_index)
 
     @app.get("/{path:path}")
     async def spa_fallback(path: str):
-        """SPA 路由回退：非 /api 且非 /static 的请求都返回 index.html"""
+        """SPA 路由回退：仅对无扩展名的路径返回 index.html，
+        静态资源（assets 等）由上面的 mount 处理，/api、/static、/docs 返回 404"""
         if path.startswith("api/") or path.startswith("static/") or path.startswith("docs"):
             from fastapi.responses import JSONResponse
             return JSONResponse({"detail": "Not Found"}, status_code=404)
+        # 如果路径带文件扩展名（且不是 SPA 路由），尝试从 dist 读取真实文件
+        if "." in path.split("/")[-1]:
+            candidate = os.path.join(frontend_dist, path)
+            if os.path.isfile(candidate):
+                return FileResponse(candidate)
+            from fastapi.responses import JSONResponse
+            return JSONResponse({"detail": "Not Found"}, status_code=404)
+        # 无扩展名 → SPA 前端路由，返回 index.html
         return FileResponse(vue_index)
 else:
     # 回退到旧版静态前端

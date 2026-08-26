@@ -34,14 +34,16 @@ function loadHistories(): ChatHistory[] {
 
 export const useChatStore = defineStore('chat', {
   state: () => ({
-    mode: 'quick' as 'quick' | 'stream',
+    mode: 'quick' as 'quick' | 'thinking',
     sessionId: genSessionId(),
     messages: [] as ChatMessage[],
     histories: loadHistories(),
     input: '',
     isStreaming: false,
     isCurrentFromHistory: false,
-    isDemoRunning: false
+    isDemoRunning: false,
+    // 标记：进入 AIOps 页面后自动开始诊断
+    autoStartAIOps: false
   }),
   actions: {
     /** 当前对话是否为空 */

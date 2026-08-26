@@ -119,20 +119,36 @@ if (-not $SkipUpload) {
     if ($docs.Count -eq 0) {
         Warn "No .md files in aiops-docs, skipping upload"
     } else {
+        # 查询已入库来源，跳过已入库的文件（避免每次启动重复切分上传）
+        $indexed = @{}
+        try {
+            $resp = Invoke-RestMethod -Uri "$SERVER_URL/api/indexed_sources" -Method Get -TimeoutSec 15
+            if ($resp.code -eq 200 -and $resp.data -and $resp.data.sources) {
+                foreach ($s in $resp.data.sources) { $indexed[$s] = $true }
+                Info "Already indexed $($resp.data.count) files, skip those"
+            }
+        } catch {
+            Warn "Failed to query indexed sources: $($_.Exception.Message), will upload all"
+        }
+
+        $uploaded = 0
+        $skipped = 0
         foreach ($f in $docs) {
+            if ($indexed.ContainsKey($f.Name)) {
+                Info "Skip (already indexed): $($f.Name)"
+                $skipped++
+                continue
+            }
             Info "Uploading: $($f.Name)"
-            try {
-                $resp = & curl.exe -s -m 120 -w "`n%{http_code}" -X POST "$SERVER_URL/api/upload" -F "file=@$($f.FullName)"
-                if ($resp -match "200") {
-                    Ok "Uploaded: $($f.Name)"
-                } else {
-                    Err "Upload failed: $($f.Name) -> $resp"
-                }
-            } catch {
-                Err "Upload failed: $($f.Name) -> $($_.Exception.Message)"
+            $out = & curl.exe -s -m 120 -X POST "$SERVER_URL/api/upload" -F "file=@$($f.FullName)" 2>$null
+            if ($LASTEXITCODE -eq 0 -and $out -match '"code":\s*200') {
+                Ok "Uploaded: $($f.Name)"
+                $uploaded++
+            } else {
+                Err "Upload failed: $($f.Name)"
             }
         }
-        Ok "Docs uploaded"
+        Ok "Docs uploaded (uploaded=$uploaded, skipped=$skipped)"
     }
 } else {
     Info "SkipUpload set, skipping doc upload"

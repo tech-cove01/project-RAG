@@ -70,21 +70,18 @@ async function run(opt: DemoOption) {
         <div class="message-content-wrapper">
           <div class="demo-content">
             <div class="demo-content-head">
-              <div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <div style="flex:1">
+                <!-- 五个演示按钮：均分占满整行 -->
+                <div class="demo-btn-grid">
                   <button
                     v-for="opt in DEMO_OPTIONS"
                     :key="opt.key"
-                    class="demo-selector-btn"
-                    style="font-size:12px;padding:8px 12px"
+                    class="demo-selector-btn demo-btn-item"
                     :disabled="demo.running"
                     @click="run(opt)"
                   >
-                    {{ opt.label }}
+                    <span class="demo-btn-label">{{ opt.label }}</span>
                   </button>
-                </div>
-                <div style="font-size:12px;color:#6b7280;margin-top:8px">
-                  {{ DEMO_OPTIONS.find(o => o.key === 'rag_md')?.sub }} 等链路
                 </div>
               </div>
               <span v-if="demo.running" class="demo-content-status" :class="statusClass">{{ statusText }}</span>

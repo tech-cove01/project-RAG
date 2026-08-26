@@ -11,13 +11,15 @@ class ChatRequest(BaseModel):
 
     id: str = Field(..., description="会话 ID", alias="Id")
     question: str = Field(..., description="用户问题", alias="Question")
+    thinking: bool = Field(False, description="是否深度思考模式（暂未接入真实思考模型）", alias="Thinking")
 
     class Config:
         populate_by_name = True
         json_schema_extra = {
             "example": {
                 "Id": "session-123",
-                "Question": "什么是向量数据库？"
+                "Question": "什么是向量数据库？",
+                "Thinking": False
             }
         }
 

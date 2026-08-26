@@ -84,10 +84,13 @@ class VectorSearchService:
             search_results = []
             for hits in results:
                 for hit in hits:
+                    # L2 距离 -> 0-1 相似度：distance=0 -> sim=1，distance 越大 -> sim 越接近 0
+                    distance = hit.distance if hit.distance is not None else 0.0
+                    similarity = 1.0 / (1.0 + distance)
                     result = SearchResult(
                         id=hit.entity.get("id"),
                         content=hit.entity.get("content"),
-                        score=hit.distance,  # L2 距离，越小越相似
+                        score=similarity,  # 0-1 相似度，越大越相似
                         metadata=hit.entity.get("metadata", {}),
                     )
                     search_results.append(result)

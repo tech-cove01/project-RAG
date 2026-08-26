@@ -20,6 +20,8 @@ class LLMFactory:
 
     # 阿里云 DashScope OpenAI 兼容模式 URL
     DASHSCOPE_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    # 硅基流动（SiliconFlow）OpenAI 兼容 URL
+    SILICONFLOW_BASE_URL = "https://api.siliconflow.cn/v1"
 
     @staticmethod
     def create_chat_model(
@@ -46,6 +48,31 @@ class LLMFactory:
             extra_body=extra_body if extra_body else None,
         )
 
+        return llm
+
+    @staticmethod
+    def create_siliconflow_model(
+        model: str | None = None,
+        temperature: float = 0.7,
+        streaming: bool = True,
+    ) -> ChatOpenAI:
+        """创建硅基流动（SiliconFlow）的对话模型。
+
+        用于 RAG / AIOps 生成 LLM，性价比高、免费配额充足。
+        硅基流动使用 OpenAI 兼容接口（/v1/chat/completions），
+        因此用 ChatOpenAI 即可无缝切换。
+        """
+        model = model or config.siliconflow_model
+        api_key = config.siliconflow_api_key
+
+        llm = ChatOpenAI(
+            model=model,
+            temperature=temperature,
+            streaming=streaming,
+            base_url=LLMFactory.SILICONFLOW_BASE_URL,
+            api_key=api_key,
+        )
+        logger.info(f"创建硅基流动模型: model={model}, streaming={streaming}")
         return llm
 
 # 全局 LLM 工厂实例

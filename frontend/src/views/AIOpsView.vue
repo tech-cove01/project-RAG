@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useChatStore } from '@/stores/chat'
 import { useSSE } from '@/composables/useSSE'
 import ChatMessage from '@/components/ChatMessage.vue'
@@ -56,6 +56,14 @@ async function triggerAIOps() {
   running.value = false
   loading.value = false
 }
+
+// 从侧边栏点击进入时，自动开始诊断（无需再点一次"开始诊断"）
+onMounted(() => {
+  if (chat.autoStartAIOps) {
+    chat.autoStartAIOps = false
+    triggerAIOps()
+  }
+})
 </script>
 
 <template>

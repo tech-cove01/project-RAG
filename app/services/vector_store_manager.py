@@ -121,6 +121,38 @@ class VectorStoreManager:
             logger.warning(f"查询已有来源失败: {e}")
             return set()
 
+    def list_all_sources(self) -> set:
+        """列出库中所有已入库的文件来源（_source）集合。
+
+        用于启动脚本判断哪些文档已入库，避免重复切分上传。
+        """
+        try:
+            collection = milvus_manager.get_collection()
+            sources = set()
+            offset = 0
+            limit = 1000
+            while True:
+                result = collection.query(
+                    expr="",
+                    output_fields=["metadata"],
+                    offset=offset,
+                    limit=limit,
+                )
+                if not result:
+                    break
+                for row in result:
+                    meta = row.get("metadata", {}) or {}
+                    src = meta.get("_source")
+                    if src:
+                        sources.add(src)
+                offset += limit
+                if len(result) < limit:
+                    break
+            return sources
+        except Exception as e:
+            logger.warning(f"列出已入库来源失败: {e}")
+            return set()
+
     def ingest_documents_with_dedup(
         self, documents: List[Document]
     ) -> Dict[str, Any]:

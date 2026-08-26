@@ -53,6 +53,31 @@ DEMO_FILES = {
     },
 }
 
+
+def _resolve_demo_path(filename: str) -> Path:
+    """解析内置演示文件的真实路径。
+
+    兼容两种布局：
+    1. 演示文件位于项目根目录（旧布局）
+    2. 演示文件位于 tests/data/ 目录（企业级整理后的布局）
+    """
+    # 项目根目录：app/services/ -> app/ -> 项目根
+    project_root = Path(__file__).resolve().parent.parent.parent
+
+    # 候选路径按优先级排列
+    candidates = [
+        Path(filename),                                  # 相对当前工作目录
+        project_root / filename,                          # 项目根目录
+        project_root / "tests" / "data" / filename,       # tests/data 目录
+    ]
+    for c in candidates:
+        if c.exists() and c.is_file():
+            return c
+
+    # 兜底返回项目根目录路径（调用方会报错）
+    return project_root / filename
+
+
 # AIOps 链路使用的 MCP 工具
 # 元组: (工具名, 展示标题, 展示描述, 调用参数)
 AIOPS_FLOW = [
@@ -122,9 +147,7 @@ class DemoService:
     async def demo_rag(self, file_key: str = "md") -> AsyncIterator[str]:
         """RAG 链路演示：上传 -> 清洗 -> 入库 -> 检索 -> 问答。"""
         demo = DEMO_FILES.get(file_key, DEMO_FILES["md"])
-        file_path = Path(demo["path"])
-        if not file_path.exists():
-            file_path = Path(__file__).resolve().parent.parent.parent / demo["path"]
+        file_path = _resolve_demo_path(demo["path"])
 
         t_start = time.time()
 

@@ -6,6 +6,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 
 from app.services.vector_index_service import vector_index_service
+from app.services.vector_store_manager import vector_store_manager
 from loguru import logger
 
 router = APIRouter()
@@ -108,6 +109,37 @@ async def upload_file(file: UploadFile = File(...)):
     except Exception as e:
         logger.error(f"文件上传失败: {e}")
         raise HTTPException(status_code=500, detail=f"文件上传失败: {e}")
+
+
+@router.get("/indexed_sources")
+async def indexed_sources():
+    """
+    查询已入库的文件来源列表。
+
+    用于启动脚本判断哪些文档已入库，避免每次启动重复切分上传。
+    返回来源路径的文件名部分（不含路径），方便与待上传文件名比对。
+
+    Returns:
+        JSONResponse: {"code": 200, "data": {"sources": ["cpu_high_usage.md", ...]}}
+    """
+    try:
+        raw_sources = vector_store_manager.list_all_sources()
+        # 提取文件名（_source 存的是绝对路径，如 D:/.../uploads/xx.md）
+        filenames = sorted({Path(s).name for s in raw_sources})
+        return JSONResponse(
+            status_code=200,
+            content={
+                "code": 200,
+                "message": "success",
+                "data": {"sources": filenames, "count": len(filenames)},
+            },
+        )
+    except Exception as e:
+        logger.error(f"查询已入库来源失败: {e}")
+        return JSONResponse(
+            status_code=200,
+            content={"code": 500, "message": str(e), "data": {"sources": [], "count": 0}},
+        )
 
 
 @router.post("/index_directory")

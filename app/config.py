@@ -24,10 +24,16 @@ class Settings(BaseSettings):
     host: str = "0.0.0.0"
     port: int = 9900
 
-    # DashScope 配置
+    # DashScope 配置（嵌入模型等）
     dashscope_api_key: str = ""  # 默认空字符串，实际使用需从环境变量加载
     dashscope_model: str = "qwen-max"
     dashscope_embedding_model: str = "text-embedding-v4"  # v4 支持多种维度（默认 1024）
+
+    # 硅基流动（SiliconFlow）配置 —— 用于 RAG / AIOps 生成 LLM（OpenAI 兼容接口）
+    # 相比 DashScope 免费配额更充足、性价比更高
+    siliconflow_api_key: str = ""
+    siliconflow_base_url: str = "https://api.siliconflow.cn/v1"
+    siliconflow_model: str = "Qwen/Qwen3.5-27B"  # 性价比最高（输入¥0.60/输出¥4.80 每百万token）
 
     # 智谱 GLM 视觉模型配置（用于多模态图片描述 / OCR 兜底）
     # 接入 GLM-4.6V-Flash 等视觉模型，OpenAI 兼容接口

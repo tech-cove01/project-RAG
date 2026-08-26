@@ -8,11 +8,10 @@ const chat = useChatStore()
 
 function newChat() {
   chat.newChat()
-}
-
-function goAIOps() {
-  if (chat.isStreaming) return
-  router.push('/aiops')
+  // 回到对话页显示新对话（空状态）
+  if (router.currentRoute.value.path !== '/') {
+    router.push('/')
+  }
 }
 
 function goDemo() {
@@ -42,15 +41,6 @@ function goGraph() {
           <path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
         </svg>
         <span>新建对话</span>
-      </button>
-
-      <button class="ai-ops-side-btn" @click="goAIOps" title="智能运维诊断">
-        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M2 17L12 22L22 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M2 12L12 17L22 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <span>AI 运维诊断</span>
       </button>
 
       <button class="ai-ops-side-btn" style="background:linear-gradient(135deg,rgba(79,158,248,.25),rgba(79,110,247,.25));border-color:rgba(79,158,248,.4);color:#6e8bff;" @click="goDemo">

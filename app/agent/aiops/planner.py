@@ -6,11 +6,11 @@ Planner 节点：制定执行计划
 from textwrap import dedent
 from typing import Dict, Any, List
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_qwq import ChatQwen
 from pydantic import BaseModel, Field
 from loguru import logger
 
 from app.config import config
+from app.core.llm_factory import llm_factory
 from app.tools import DEFAULT_LOCAL_AGENT_TOOLS, retrieve_knowledge
 from app.agent.mcp_client import get_mcp_client_with_retry
 from .state import PlanExecuteState
@@ -168,12 +168,8 @@ async def planner(state: PlanExecuteState) -> Dict[str, Any]:
             """).strip())
         experience_context = "\n\n---\n\n".join(experience_parts)
 
-        # 步骤4: 创建 LLM 并生成计划
-        llm = ChatQwen(
-            model=config.rag_model,
-            api_key=config.dashscope_api_key,
-            temperature=0
-        )
+        # 步骤4: 创建 LLM 并生成计划（硅基流动 Qwen3.5-27B）
+        llm = llm_factory.create_siliconflow_model(temperature=0)
 
         planner_chain = planner_prompt | llm.with_structured_output(Plan)
 
@@ -198,7 +194,10 @@ async def planner(state: PlanExecuteState) -> Dict[str, Any]:
         return {"plan": plan_steps}
 
     except Exception as e:
-        logger.error(f"生成计划失败: {e}", exc_info=True)
+        # 注意：不能用 f"...{e}..."，loguru 会把 {e} 当模板占位符，
+        # 未传 e 参数时抛 KeyError，掩盖真实异常。先转字符串再拼接。
+        err_msg = str(e)
+        logger.error("生成计划失败: " + err_msg, exc_info=True)
         # 返回一个默认计划
         return {
             "plan": [

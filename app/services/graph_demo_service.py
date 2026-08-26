@@ -21,6 +21,75 @@ TYPE_COLORS = {
     "experience": {"color": "#e6a23c", "shape": "box"},
 }
 
+# 实体英文名 -> 中文名映射（图谱节点显示中文）
+ENTITY_NAME_ZH = {
+    # 服务
+    "api-gateway-service": "API网关服务",
+    "payment-service": "支付服务",
+    "data-sync-service": "数据同步服务",
+    "order-service": "订单服务",
+    "user-service": "用户服务",
+    "mysql-master": "MySQL主库",
+    "redis-cache": "Redis缓存",
+    "mq-message-queue": "MQ消息队列",
+    "localhost": "本地主机",
+    "python": "Python进程",
+    # 指标
+    "cpu_usage_percent": "CPU使用率",
+    "memory_usage_percent": "内存使用率",
+    "disk_usage_percent": "磁盘使用率",
+    "load_average": "系统负载",
+    "request_latency_ms": "请求时延",
+    "error_rate_percent": "错误率",
+    # 告警
+    "HighCPUUsage": "CPU使用率过高",
+    "HighMemoryUsage": "内存使用率过高",
+    "HighDiskUsage": "磁盘使用率过高",
+    "HighLoadAverage": "系统负载过高",
+    "ServiceUnavailable": "服务不可用",
+    "SlowResponse": "响应缓慢",
+    "HighErrorRate": "错误率过高",
+    "UnknownAlert": "未知告警",
+    # 经验（保留原始）
+}
+
+# 边关系类型 -> 中文映射（箭头中间的 label）
+REL_TYPE_ZH = {
+    "depends_on": "依赖",
+    "produces": "产出",
+    "affects": "影响",
+    "detects_on": "监测",
+    "derived_from": "来源于",
+    "about": "关于",
+    "related_to": "关联",
+    "causes": "导致",
+    "associated_with": "关联",
+}
+
+
+def _entity_zh_name(name: str, etype: str) -> str:
+    """实体名转中文显示名。经验类型带 exp: 前缀，去前缀；其余按映射表，无映射则用原名。"""
+    if etype == "experience":
+        raw = name
+        if raw.startswith("exp:"):
+            raw = raw[4:]
+        # 运行时经验格式：告警:服务（如 HighCPUUsage:payment-service）
+        if ":" in raw:
+            parts = raw.split(":", 1)
+            alert_zh = ENTITY_NAME_ZH.get(parts[0], parts[0])
+            svc_zh = ENTITY_NAME_ZH.get(parts[1], parts[1])
+            return f"{alert_zh} · {svc_zh}"
+        # 常见经验键转中文标题
+        exp_map = {
+            "cpu_high_usage": "CPU过高排查经验",
+            "memory_high_usage": "内存过高排查经验",
+            "disk_high_usage": "磁盘过高排查经验",
+            "service_unavailable": "服务不可用排查经验",
+            "slow_response": "响应缓慢排查经验",
+        }
+        return exp_map.get(raw, raw)
+    return ENTITY_NAME_ZH.get(name, name)
+
 
 def _sse_event(step: str, status: str, title: str, detail: str = "", data: Any = None) -> str:
     """构造一条 SSE 事件文本（与 demo_service 格式对齐）。"""
@@ -44,7 +113,7 @@ def _build_graph_visualization(gs) -> Tuple[List[Dict], List[Dict]]:
         for ent in entities:
             nodes.append({
                 "id": ent["id"],
-                "label": ent["name"],
+                "label": _entity_zh_name(ent["name"], etype),  # 中文名
                 "group": etype,
                 "color": TYPE_COLORS.get(etype, {}).get("color", "#909399"),
                 "shape": TYPE_COLORS.get(etype, {}).get("shape", "dot"),
@@ -56,7 +125,8 @@ def _build_graph_visualization(gs) -> Tuple[List[Dict], List[Dict]]:
         if key in seen:
             continue
         seen.add(key)
-        edges.append({"from": e["src_id"], "to": e["dst_id"], "label": e["rel_type"]})
+        rel = REL_TYPE_ZH.get(e["rel_type"], e["rel_type"])  # 关系类型中文化
+        edges.append({"from": e["src_id"], "to": e["dst_id"], "label": rel})
     return nodes, edges
 
 

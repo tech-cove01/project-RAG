@@ -6,11 +6,11 @@ Replanner 节点：重新规划或生成最终响应
 from textwrap import dedent
 from typing import Dict, Any, List
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_qwq import ChatQwen
 from pydantic import BaseModel, Field
 from loguru import logger
 
 from app.config import config
+from app.core.llm_factory import llm_factory
 from app.tools import DEFAULT_LOCAL_AGENT_TOOLS
 from app.agent.mcp_client import get_mcp_client_with_retry
 from .state import PlanExecuteState
@@ -130,11 +130,7 @@ async def replanner(state: PlanExecuteState) -> Dict[str, Any]:
     MAX_STEPS = 6
     if len(past_steps) >= MAX_STEPS:
         logger.warning(f"已执行 {len(past_steps)} 个步骤，超过最大限制 {MAX_STEPS}，强制生成最终响应")
-        llm = ChatQwen(
-            model=config.rag_model,
-            api_key=config.dashscope_api_key,
-            temperature=0
-        )
+        llm = llm_factory.create_siliconflow_model(temperature=0)
         return await _generate_response(state, llm)
 
     # 获取可用工具列表
@@ -156,12 +152,8 @@ async def replanner(state: PlanExecuteState) -> Dict[str, Any]:
         logger.warning(f"获取工具列表失败: {e}")
         tools_description = "无法获取工具列表"
 
-    # 创建 LLM
-    llm = ChatQwen(
-        model=config.rag_model,
-        api_key=config.dashscope_api_key,
-        temperature=0
-    )
+    # 创建 LLM（硅基流动 Qwen3.5-27B）
+    llm = llm_factory.create_siliconflow_model(temperature=0)
 
     # 格式化已执行的步骤
     steps_summary = "\n".join([
@@ -239,7 +231,7 @@ async def replanner(state: PlanExecuteState) -> Dict[str, Any]:
         return await _generate_response(state, llm)
 
 
-async def _generate_response(state: PlanExecuteState, llm: ChatQwen) -> Dict[str, Any]:
+async def _generate_response(state: PlanExecuteState, llm: Any) -> Dict[str, Any]:
     """生成最终响应"""
     logger.info("生成最终响应...")
 
