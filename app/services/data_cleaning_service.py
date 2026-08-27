@@ -98,7 +98,8 @@ class VLMClient:
         try:
             from openai import OpenAI
 
-            client = OpenAI(api_key=self.api_key, base_url=self.base_url)
+            # 显式设置超时，避免 429 限流/网络挂起时阻塞整份文档入库（默认 600s 过长）
+            client = OpenAI(api_key=self.api_key, base_url=self.base_url, timeout=30.0, max_retries=0)
             ctx = "\n".join(context_lines[-3:]) if context_lines else ""
             prompt = (
                 "请客观描述这张图片的内容（流程图/照片/截图），遵循图文结合原则，"
@@ -501,17 +502,27 @@ class DataCleaningService:
                         low_conf += 1
                         logger.warning(f"页面内图片无法提取内容，跳过 (page {page_num})")
             else:
-                # 无文本层（扫描件）：OCR（优先本地 RapidOCR，回退 VLM）
+                # 无文本层（扫描件/纯图片 PDF）：仅用本地 RapidOCR 提取文字。
+                # 不回退 VLM 图片描述——VLM 返回的是"图片内容描述"而非可检索文字，
+                # 且每次调用慢（20s+），对文字检索无价值还会引入噪声。RapidOCR 无文本则跳过。
                 stats.ocr_used = True
                 ocr_used_any = True
                 pix = page.get_pixmap()
                 img_bytes = pix.tobytes("png")
-                text, ok = self.vlm.ocr_image(img_bytes)
+                text = None
+                try:
+                    from app.services.rapid_ocr_service import rapid_ocr_service
+
+                    local_text = rapid_ocr_service.ocr_bytes(img_bytes)
+                    if local_text and local_text.strip():
+                        text = local_text.strip()
+                except Exception as e:
+                    logger.warning(f"扫描件本地 OCR 异常 (page {page_num}): {e}")
                 # OCR 成功：作为图片块入库；失败/无文本：跳过该页，不产生占位污染
-                if text and text.strip():
+                if text:
                     cid += 1
                     chunks.append(
-                        CleanChunk(chunk_id=cid, type="image", page=page_num, content=text.strip())
+                        CleanChunk(chunk_id=cid, type="image", page=page_num, content=text)
                     )
                 else:
                     low_conf += 1
