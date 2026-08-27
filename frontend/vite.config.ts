@@ -24,6 +24,15 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    assetsDir: 'assets'
+    assetsDir: 'assets',
+    rollupOptions: {
+      output: {
+        // 手动分包：把不常变的第三方库拆成独立 chunk，便于浏览器长期缓存
+        manualChunks: {
+          'vue-vendor': ['vue', 'vue-router', 'pinia'],
+          'markdown-vendor': ['marked', 'highlight.js/lib/core']
+        }
+      }
+    }
   }
 })
