@@ -62,7 +62,7 @@ class VectorStoreManager:
 
     def add_documents(self, documents: List[Document]) -> List[str]:
         """
-        批量添加文档到向量存储（自动批量向量化）
+        批量添加文档到向量存储（Dense 向量 + BM25 稀疏向量）
 
         Args:
             documents: 文档列表
@@ -73,21 +73,33 @@ class VectorStoreManager:
         try:
             import time
             import uuid
+
             start_time = time.time()
 
             # 为每个文档生成唯一 id（因为 auto_id=False）
             ids = [str(uuid.uuid4()) for _ in documents]
 
-            # LangChain Milvus 的 add_documents 会自动调用 embedding_function
-            # 并进行批量处理，性能更好
-            result_ids = self.vector_store.add_documents(documents, ids=ids)
+            # 1. 生成 Dense 向量（LangChain embedding_function）
+            texts = [doc.page_content for doc in documents]
+            dense_vectors = self.vector_store._embedding_function.embed_documents(texts)
+
+            # 2. 手动插入到底层 collection
+            #    注意：sparse 字段由 collection 的 BM25 Function 自动生成（无需手动填）
+            col = self.vector_store.col
+            data = [
+                ids,
+                dense_vectors,
+                texts,
+                [doc.metadata or {} for doc in documents],
+            ]
+            col.insert(data)
 
             elapsed = time.time() - start_time
             logger.info(
-                f"批量添加 {len(documents)} 个文档到 VectorStore 完成, "
+                f"批量添加 {len(documents)} 个文档到 VectorStore 完成 (Dense+BM25), "
                 f"耗时: {elapsed:.2f}秒, 平均: {elapsed/len(documents):.2f}秒/个"
             )
-            return result_ids
+            return ids
         except Exception as e:
             logger.error(f"添加文档失败: {e}")
             raise

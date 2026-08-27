@@ -143,16 +143,32 @@ class VLMClient:
             )
 
     def ocr_image(self, image_bytes: bytes) -> tuple[str, bool]:
-        """对扫描件页/图片做 OCR，返回 (文本, 是否高置信度)。"""
-        if not self.enabled:
-            return (
-                "[清洗警告：扫描件/图片无文本层，且 OCR 未启用，已跳过文字识别]",
-                False,
-            )
-        # GLM 视觉模型同时可承担 OCR 职责：把图片交给模型做文字识别
-        text, ok = self.describe_image(image_bytes, [])
-        # OCR 场景更关注文字还原，这里直接复用 VLM；置信度沿用
-        return (text if ok else text), ok
+        """对扫描件页/图片做 OCR，返回 (文本, 是否高置信度)。
+
+        优先用本地 RapidOCR（免费无限量），失败/无文本回退 VLM。
+        都不成功时返回空文本 + 低置信度，由上层决定跳过（不产生占位污染）。
+        """
+        # 1. 优先本地 RapidOCR（免费、无限量、不耗 API 配额）
+        try:
+            from app.services.rapid_ocr_service import rapid_ocr_service
+
+            local_text = rapid_ocr_service.ocr_bytes(image_bytes)
+            if local_text:
+                return local_text, True
+        except Exception as e:
+            logger.warning(f"本地 OCR 调用异常: {e}")
+
+        # 2. 回退 VLM（视觉 API，可能限量）
+        if self.enabled:
+            text, ok = self.describe_image(image_bytes, [])
+            if ok:
+                return text, True
+            # VLM 成功但低置信度，返回文本但标记低置信
+            if text and "[清洗警告" not in text:
+                return text, False
+
+        # 3. 都不成功：返回空（上层跳过，不入库，避免占位污染）
+        return "", False
 
 
 # ---------------------------------------------------------------------------
@@ -276,27 +292,70 @@ class CosineDedup:
     def _embedder(self):
         if self._emb is None:
             try:
-                from app.services.vector_embedding_service import DashScopeEmbeddings
+                # 复用全局已初始化的 embedding 服务，避免重复创建 OpenAI 客户端（创建慢）
+                from app.services.vector_embedding_service import vector_embedding_service
 
-                self._emb = DashScopeEmbeddings(api_key=config.dashscope_api_key)
+                self._emb = vector_embedding_service
             except Exception as e:
                 logger.warning(f"嵌入模型初始化失败，去重降级为精确字符串去重: {e}")
                 self._emb = False
         return self._emb
 
-    def _embed(self, text: str) -> Optional[List[float]]:
+    def _embed_batch(self, texts: List[str], batch_size: int = 100) -> List[Optional[List[float]]]:
+        """批量嵌入段落（分批 embed_documents，减少网络往返）。
+
+        与单条 embed_query 使用同一 API/模型/维度，向量语义完全一致，不影响去重质量。
+        分批防止单次超 API input 上限；批量失败降级为逐条嵌入。
+        """
         e = self._embedder()
         if not e:
-            return None
-        if text in self._cache:
-            return self._cache[text]
+            return [None] * len(texts)
+
+        result: List[Optional[List[float]]] = [None] * len(texts)
+        # 先查缓存
+        uncached_idx = []
+        for i, t in enumerate(texts):
+            if t in self._cache:
+                result[i] = self._cache[t]
+            else:
+                uncached_idx.append(i)
+
+        if not uncached_idx:
+            return result
+
+        # 分批 embed_documents
         try:
-            vec = e.embed_query(text)
-            self._cache[text] = vec
-            return vec
-        except Exception as e:
-            logger.warning(f"嵌入失败，该段跳过余弦去重: {e}")
-            return None
+            # 收集未缓存文本
+            uncached_texts = [texts[i] for i in uncached_idx]
+            for start in range(0, len(uncached_texts), batch_size):
+                batch = uncached_texts[start : start + batch_size]
+                try:
+                    vecs = e.embed_documents(batch)
+                    for j, (orig_idx, vec) in enumerate(zip(uncached_idx[start : start + batch_size], vecs)):
+                        result[orig_idx] = vec
+                        self._cache[texts[orig_idx]] = vec
+                except Exception as ex:
+                    # 本批失败，降级为逐条嵌入
+                    logger.warning(f"批量嵌入失败，降级逐条: {ex}")
+                    for k in range(start, min(start + batch_size, len(uncached_texts))):
+                        orig_idx = uncached_idx[k]
+                        try:
+                            vec = e.embed_query(uncached_texts[k])
+                            result[orig_idx] = vec
+                            self._cache[texts[orig_idx]] = vec
+                        except Exception:
+                            result[orig_idx] = None
+        except Exception as ex:
+            logger.warning(f"批量嵌入异常，降级逐条: {ex}")
+            for orig_idx in uncached_idx:
+                try:
+                    vec = e.embed_query(texts[orig_idx])
+                    result[orig_idx] = vec
+                    self._cache[texts[orig_idx]] = vec
+                except Exception:
+                    result[orig_idx] = None
+
+        return result
 
     @staticmethod
     def _cosine(a: List[float], b: List[float]) -> float:
@@ -323,10 +382,12 @@ class CosineDedup:
                     out.append(p)
             return out
 
+        # 批量嵌入所有段落（一次性减少网络往返）
+        vecs = self._embed_batch(paragraphs)
+
         kept_vecs: List[List[float]] = []
         out: List[str] = []
-        for p in paragraphs:
-            vec = self._embed(p)
+        for p, vec in zip(paragraphs, vecs):
             if vec is None:
                 out.append(p)  # 无法嵌入则保留
                 continue
@@ -415,33 +476,46 @@ class DataCleaningService:
                             table_summary=summary,
                         )
                     )
-                # 页面内图片（无文本层图片）处理
+                # 页面内图片（无文本层图片）处理：优先本地 OCR，回退 VLM 描述，都失败跳过
                 for img in self._iter_page_images(page):
-                    cid += 1
-                    desc, ok = self.vlm.describe_image(img["bytes"], [raw_text])
-                    if not ok:
+                    desc = None
+                    ok = False
+                    try:
+                        from app.services.rapid_ocr_service import rapid_ocr_service
+
+                        local_text = rapid_ocr_service.ocr_bytes(img["bytes"])
+                        if local_text:
+                            desc, ok = local_text, True
+                    except Exception as e:
+                        logger.warning(f"页面图片本地 OCR 异常: {e}")
+                    if not ok and self.vlm.enabled:
+                        d2, ok2 = self.vlm.describe_image(img["bytes"], [raw_text])
+                        if ok2 and d2 and "[清洗警告" not in d2:
+                            desc, ok = d2, True
+                    if ok and desc and desc.strip():
+                        cid += 1
+                        chunks.append(
+                            CleanChunk(chunk_id=cid, type="image", page=page_num, content=desc.strip())
+                        )
+                    else:
                         low_conf += 1
-                        desc = desc  # 已含警告
-                    chunks.append(
-                        CleanChunk(chunk_id=cid, type="image", page=page_num, content=desc)
-                    )
+                        logger.warning(f"页面内图片无法提取内容，跳过 (page {page_num})")
             else:
-                # 无文本层（扫描件）：OCR
+                # 无文本层（扫描件）：OCR（优先本地 RapidOCR，回退 VLM）
                 stats.ocr_used = True
                 ocr_used_any = True
                 pix = page.get_pixmap()
                 img_bytes = pix.tobytes("png")
                 text, ok = self.vlm.ocr_image(img_bytes)
-                if not ok:
+                # OCR 成功：作为图片块入库；失败/无文本：跳过该页，不产生占位污染
+                if text and text.strip():
+                    cid += 1
+                    chunks.append(
+                        CleanChunk(chunk_id=cid, type="image", page=page_num, content=text.strip())
+                    )
+                else:
                     low_conf += 1
-                # 扫描件页面整体作为一张图片/文本块
-                cid += 1
-                content = text
-                if not ok:
-                    content = f"[清洗警告：该段落存在低置信度文字]\n{text}"
-                chunks.append(
-                    CleanChunk(chunk_id=cid, type="image", page=page_num, content=content)
-                )
+                    logger.warning(f"扫描件第 {page_num} 页 OCR 无文本，跳过")
 
         doc.close()
 
@@ -480,14 +554,37 @@ class DataCleaningService:
         result = CleaningResult(source=path.name)
         stats = result.cleaning_stats
         img_bytes = path.read_bytes()
-        desc, ok = self.vlm.describe_image(img_bytes, [])
-        cid = 1
-        content = desc if ok else f"[清洗警告：该段落存在低置信度文字]\n{desc}"
-        result.chunks.append(
-            CleanChunk(chunk_id=cid, type="image", page=1, content=content)
-        )
-        stats.total_chunks = 1
-        stats.low_confidence_count = 0 if ok else 1
+        content = None
+        ok = False
+
+        # 1. 优先本地 RapidOCR 提取文字（免费无限量）
+        try:
+            from app.services.rapid_ocr_service import rapid_ocr_service
+
+            local_text = rapid_ocr_service.ocr_bytes(img_bytes)
+            if local_text:
+                content = local_text
+                ok = True
+        except Exception as e:
+            logger.warning(f"图片本地 OCR 异常: {e}")
+
+        # 2. 回退 VLM 描述（若本地 OCR 无结果且 VLM 启用）
+        if not ok and self.vlm.enabled:
+            desc, ok = self.vlm.describe_image(img_bytes, [])
+            if ok and desc and "[清洗警告" not in desc:
+                content = desc
+
+        # 3. 都失败则跳过（不入库，避免占位污染）
+        if content and content.strip():
+            result.chunks.append(
+                CleanChunk(chunk_id=1, type="image", page=1, content=content.strip())
+            )
+            stats.total_chunks = 1
+            stats.low_confidence_count = 0
+        else:
+            stats.total_chunks = 0
+            stats.low_confidence_count = 1
+            logger.warning(f"图片文件无法提取内容，跳过: {path.name}")
         return result
 
     # -------------------------- 纯文本文件 --------------------------

@@ -6,6 +6,8 @@ from pymilvus import (
     CollectionSchema,
     DataType,
     FieldSchema,
+    Function,
+    FunctionType,
     MilvusClient,
     connections,
     utility,
@@ -49,6 +51,7 @@ class MilvusClientManager:
     VECTOR_DIM: int = 1024  # 统一使用 1024 维
     ID_MAX_LENGTH: int = 100
     CONTENT_MAX_LENGTH: int = 8000
+    SPARSE_MAX_LENGTH: int = 128  # BM25 稀疏向量最大非零元素数
     DEFAULT_SHARD_NUMBER: int = 2
 
     def __init__(self) -> None:
@@ -110,17 +113,20 @@ class MilvusClientManager:
                 
                 if vector_field and hasattr(vector_field, 'params') and 'dim' in vector_field.params:
                     existing_dim = vector_field.params['dim']
-                    if existing_dim != self.VECTOR_DIM:
+                    # 检查是否缺少 sparse 字段（旧 collection 无 BM25 稀疏字段，需要重建以支持混合检索）
+                    has_sparse = any(f.name == "sparse" for f in schema.fields)
+                    if existing_dim != self.VECTOR_DIM or not has_sparse:
                         logger.warning(
-                            f"检测到向量维度不匹配！当前 collection 维度: {existing_dim}, 配置维度: {self.VECTOR_DIM}"
+                            f"collection 需要重建（维度不匹配或缺少 sparse 字段），当前维度: {existing_dim}, "
+                            f"配置维度: {self.VECTOR_DIM}, 含sparse: {has_sparse}"
                         )
                         logger.info(f"正在删除旧 collection '{self.COLLECTION_NAME}'...")
                         _ = utility.drop_collection(self.COLLECTION_NAME)
                         logger.info(f"正在重新创建 collection '{self.COLLECTION_NAME}'...")
                         self._create_collection()
-                        logger.info(f"成功重新创建 collection，维度: {self.VECTOR_DIM}")
+                        logger.info(f"成功重新创建 collection，维度: {self.VECTOR_DIM}, 支持混合检索")
                     else:
-                        logger.info(f"向量维度匹配: {self.VECTOR_DIM}")
+                        logger.info(f"向量维度匹配: {self.VECTOR_DIM}, 含 sparse 字段")
 
             # 加载 collection
             self._load_collection()
@@ -165,16 +171,36 @@ class MilvusClientManager:
                 name="content",
                 dtype=DataType.VARCHAR,
                 max_length=self.CONTENT_MAX_LENGTH,
+                # BM25 Function 要求输入字段启用 analyzer（分词）
+                enable_analyzer=True,
+                analyzer_params={"type": "english"},
             ),
             FieldSchema(
                 name="metadata",
                 dtype=DataType.JSON,
             ),
+            FieldSchema(
+                name="sparse",
+                dtype=DataType.SPARSE_FLOAT_VECTOR,
+            ),
+        ]
+
+        # 注册 BM25 Function：从 content 文本自动生成 BM25 稀疏向量（sparse 字段）
+        # 检索时用 metric_type="BM25" 对 sparse 字段做关键词召回
+        functions = [
+            Function(
+                name="bm25_fn",
+                function_type=FunctionType.BM25,
+                input_field_names=["content"],
+                output_field_names=["sparse"],
+                description="BM25 sparse vector from content",
+            )
         ]
 
         # 创建 schema
         schema = CollectionSchema(
             fields=fields,
+            functions=functions,
             description="Business knowledge collection",
             enable_dynamic_field=False,
         )
@@ -190,22 +216,36 @@ class MilvusClientManager:
         self._create_index()
 
     def _create_index(self) -> None:
-        """为 vector 字段创建索引"""
+        """为 vector 字段创建 Dense 索引 + sparse 字段创建 BM25 索引"""
         if self._collection is None:
             raise RuntimeError("Collection 未初始化")
 
+        # Dense 向量索引（现有）
         index_params = {
             "metric_type": "L2",  # 欧氏距离
             "index_type": "IVF_FLAT",
             "params": {"nlist": 128},
         }
-
         _ = self._collection.create_index(
             field_name="vector",
             index_params=index_params,
         )
+        logger.info("成功为 vector 字段创建 Dense 索引")
 
-        logger.info("成功为 vector 字段创建索引")
+        # sparse 向量索引（BM25 混合检索用）
+        try:
+            sparse_index_params = {
+                "metric_type": "BM25",
+                "index_type": "SPARSE_INVERTED_INDEX",
+                "params": {"inverted_index_algo": "DAAT_MAXSCORE"},
+            }
+            _ = self._collection.create_index(
+                field_name="sparse",
+                index_params=sparse_index_params,
+            )
+            logger.info("成功为 sparse 字段创建 BM25 索引")
+        except Exception as e:
+            logger.warning(f"创建 sparse BM25 索引失败（将跳过混合检索的稀疏部分）: {e}")
 
     def _load_collection(self) -> None:
         """加载 collection 到内存"""
