@@ -28,12 +28,19 @@ class Settings(BaseSettings):
     dashscope_api_key: str = ""  # 默认空字符串，实际使用需从环境变量加载
     dashscope_model: str = "qwen-max"
     dashscope_embedding_model: str = "text-embedding-v4"  # v4 支持多种维度（默认 1024）
+    dashscope_embedding_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 
     # 硅基流动（SiliconFlow）配置 —— 用于 RAG / AIOps 生成 LLM（OpenAI 兼容接口）
     # 相比 DashScope 免费配额更充足、性价比更高
     siliconflow_api_key: str = ""
     siliconflow_base_url: str = "https://api.siliconflow.cn/v1"
     siliconflow_model: str = "Qwen/Qwen3.5-27B"  # 性价比最高（输入¥0.60/输出¥4.80 每百万token）
+    # 硅基流动嵌入模型（免费、1024 维，与 Milvus collection 维度匹配）
+    siliconflow_embedding_model: str = "BAAI/bge-m3"
+
+    # 嵌入服务选择：siliconflow（硅基流动 BGE-M3，免费）或 dashscope（阿里云 text-embedding-v4）
+    # 切换后需重建知识库（不同模型向量空间不同，新旧向量不兼容）
+    embedding_provider: str = "siliconflow"
 
     # 智谱 GLM 视觉模型配置（用于多模态图片描述 / OCR 兜底）
     # 接入 GLM-4.6V-Flash 等视觉模型，OpenAI 兼容接口
