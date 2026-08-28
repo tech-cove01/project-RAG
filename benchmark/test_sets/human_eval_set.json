@@ -1,0 +1,131 @@
+{
+  "_meta": {
+    "source": "人工手写的真实用户风格评估集（模拟真实提问，非机械生成）",
+    "purpose": "RAG 检索链路召回/准确率评估——用真实用户口吻提问，覆盖知识库主题 + 无关查询拒答",
+    "structure": "相关查询用 gt_source 标注预期命中的来源文档；无关查询用 expected=none 标注不应有命中",
+    "created_at": "2026-08-28"
+  },
+  "cases": [
+    {
+      "id": "r1",
+      "query": "用 FastAPI 写后端时，怎么给接口加身份校验？",
+      "gt_source": "fastapi_index.md",
+      "ground_truth_preview": "FastAPI 身份校验/依赖注入相关"
+    },
+    {
+      "id": "r2",
+      "query": "FastAPI 处理并发请求有什么要注意的？",
+      "gt_source": "fastapi_async.md",
+      "ground_truth_preview": "FastAPI 异步并发相关"
+    },
+    {
+      "id": "r3",
+      "query": "生产环境部署 FastAPI 服务时，接口要不要放反代后面？",
+      "gt_source": "fastapi_advanced_behind-a-proxy.md",
+      "ground_truth_preview": "FastAPI 反向代理相关"
+    },
+    {
+      "id": "r4",
+      "query": "做用户界面设计时，为什么有时候按钮按下去好像有用其实没反应，这种设计有什么问题？",
+      "gt_source": "Idiot Buttons - The Placebo in UX Design.pdf",
+      "ground_truth_preview": "UX 设计中的安慰剂按钮"
+    },
+    {
+      "id": "r5",
+      "query": "线上购物网站结账时用户老是不付钱，购物车流失很严重，一般是什么原因？",
+      "gt_source": "Combat Shopping Cart Abandonment.pdf",
+      "ground_truth_preview": "购物车流失原因分析"
+    },
+    {
+      "id": "r6",
+      "query": "做交互设计的时候，用户操作完界面的响应速度和反馈怎么把握比较好？",
+      "gt_source": "Interaction Design Best Practices - Mastering Time, Responsiveness, and Behavior.pdf",
+      "ground_truth_preview": "交互设计的响应时间与行为反馈"
+    },
+    {
+      "id": "r7",
+      "query": "扁平化设计风格到底是怎么回事，有什么特点？",
+      "gt_source": "Flat Design and Colors.pdf",
+      "ground_truth_preview": "扁平化设计与配色"
+    },
+    {
+      "id": "r8",
+      "query": "怎么用 HTTP 条件请求做缓存，服务器返回 304 是什么意思？",
+      "gt_source": "rfc9110_part_5.txt",
+      "ground_truth_preview": "HTTP 条件请求/缓存语义"
+    },
+    {
+      "id": "r9",
+      "query": "HTTP 里 GET 和 POST 请求的语义区别是什么？",
+      "gt_source": "rfc9110_part_2.txt",
+      "ground_truth_preview": "HTTP 请求方法语义"
+    },
+    {
+      "id": "r10",
+      "query": "训练神经网络的时候梯度下降是怎么一步步更新权重的？",
+      "gt_source": "6S191_MIT_DeepLearning_L1.pdf",
+      "ground_truth_preview": "梯度下降/权重更新"
+    },
+    {
+      "id": "r11",
+      "query": "反向传播算法在神经网络里是干什么用的？",
+      "gt_source": "6S191_MIT_DeepLearning_L1.pdf",
+      "ground_truth_preview": "反向传播/计算梯度"
+    },
+    {
+      "id": "r12",
+      "query": "给用户做测试的时候，怎么设计测试流程比较靠谱？",
+      "gt_source": "Complete Guide to User Testing.pdf",
+      "ground_truth_preview": "用户测试流程设计"
+    },
+    {
+      "id": "r13",
+      "query": "做一个新产品，怎么跟工程师团队合作才能保证设计能落地？",
+      "gt_source": "Designers Guide to Collaborating with Devs.pdf",
+      "ground_truth_preview": "设计师与开发协作"
+    },
+    {
+      "id": "r14",
+      "query": "如何优化网站转化率，把访客变成付费用户？",
+      "gt_source": "Converting The Believers - How to Turn Website Visitors into Buyers.pdf",
+      "ground_truth_preview": "网站访问者转化"
+    },
+    {
+      "id": "r15",
+      "query": "开发产品功能前，怎么判断这个功能是不是用户真正想要的？",
+      "gt_source": "8 Steps to Building Features Your Users Actually Want.pdf",
+      "ground_truth_preview": "构建用户真正想要的功能"
+    },
+
+    {
+      "id": "n1",
+      "query": "最近北京的天气怎么样，明天会下雨吗？",
+      "expected": "none",
+      "ground_truth_preview": "无关：天气信息不在知识库"
+    },
+    {
+      "id": "n2",
+      "query": "帮我写一首关于秋天的诗。",
+      "expected": "none",
+      "ground_truth_preview": "无关：诗歌创作不在知识库"
+    },
+    {
+      "id": "n3",
+      "query": "公司下个季度的财务预算怎么安排？",
+      "expected": "none",
+      "ground_truth_preview": "无关：财务预算不在知识库"
+    },
+    {
+      "id": "n4",
+      "query": "怎么做一道正宗的番茄炒蛋？",
+      "expected": "none",
+      "ground_truth_preview": "无关：菜谱不在知识库"
+    },
+    {
+      "id": "n5",
+      "query": "民法典里关于房屋租赁的规定有哪些？",
+      "expected": "none",
+      "ground_truth_preview": "无关：法律条文不在知识库"
+    }
+  ]
+}

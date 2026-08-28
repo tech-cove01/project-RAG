@@ -15,9 +15,10 @@
   th{background:#f9fafb;color:#374151;font-weight:600}
   tr:last-child td{border-bottom:none}
   .bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-  .bar-label{width:200px;font-size:13px;color:#374151;text-align:right}
-  .bar{height:20px;border-radius:4px;background:#10b981}
-  .bar-val{font-size:13px;font-weight:600}
+  .bar-label{flex:0 0 240px;font-size:13px;color:#374151;text-align:left}
+  .bar-track{flex:1 1 auto;height:22px;background:#f3f4f6;border-radius:6px;position:relative;overflow:hidden}
+  .bar{height:100%;border-radius:6px;background:#10b981}
+  .bar-val{flex:0 0 56px;font-size:13px;font-weight:600;text-align:right}
   .delta{background:#f0fdf4;border:1px solid #d1fae5;border-radius:8px;padding:12px 16px;font-size:14px;margin-top:12px}
   .ok{color:#10b981} .bad{color:#ef4444} .warn{color:#f59e0b}
 </style>
@@ -25,27 +26,27 @@
 <body>
 <div class="wrap">
   <h1>📊 RAG 检索链路效果评估报告</h1>
-  <div class="sub">生成时间 2026-08-27 20:44:41 · 评估集 20 条查询 · Top-5 · 历史快照 1 份</div>
-  <div class='delta' style='color:#10b981'>完整链路 Recall@K 本次 100.0% vs 历史最佳 100.0% （2026-08-27 20:41:27）：<b>▲ 0.0pp</b></div>
+  <div class="sub">生成时间 2026-08-28 16:28:21 · 评估集 20 条查询 · Top-5 · 历史快照 9 份</div>
+  <div class='delta' style='color:#ef4444'>完整链路 Recall@K 本次 93.3% vs 历史最佳 100.0% （2026-08-27 20:41:27）：<b>▼ 6.7pp</b></div>
 
   <div class="card">
     <h2>各检索链路指标对比</h2>
     <table>
-      <tr><th style="text-align:left">链路</th><th>Recall@5</th><th>Precision@5</th><th>MRR@5</th><th>HitRate@5</th></tr>
-      <tr><td style='color:#f59e0b;font-weight:600'>纯 Dense（向量召回）</td><td>100.0%</td><td>20.0%</td><td>0.7767</td><td>100.0%</td></tr><tr><td style='color:#3b82f6;font-weight:600'>纯 BM25（关键词召回）</td><td>100.0%</td><td>20.0%</td><td>0.9250</td><td>100.0%</td></tr><tr><td style='color:#8b5cf6;font-weight:600'>Dense+BM25+RRF</td><td>100.0%</td><td>20.0%</td><td>0.9000</td><td>100.0%</td></tr><tr><td style='color:#10b981;font-weight:600'>RRF+Rerank（完整链路）</td><td>100.0%</td><td>20.0%</td><td>0.9167</td><td>100.0%</td></tr>
+      <tr><th style="text-align:left">链路</th><th>Recall@5</th><th>Precision@5</th><th>MRR@5</th><th>HitRate@5</th><th>无关拒答率</th></tr>
+      <tr><td style='color:#f59e0b;font-weight:600'>纯 Dense（向量召回）</td><td>86.7%</td><td>17.3%</td><td>0.6022</td><td>86.7%</td><td>0.0%</td></tr><tr><td style='color:#3b82f6;font-weight:600'>纯 BM25（关键词召回）</td><td>6.7%</td><td>1.3%</td><td>0.0222</td><td>6.7%</td><td>100.0%</td></tr><tr><td style='color:#8b5cf6;font-weight:600'>Dense+BM25+RRF</td><td>93.3%</td><td>18.7%</td><td>0.6467</td><td>93.3%</td><td>0.0%</td></tr><tr><td style='color:#10b981;font-weight:600'>RRF+Rerank（完整链路）</td><td>93.3%</td><td>18.7%</td><td>0.6556</td><td>93.3%</td><td>0.0%</td></tr>
     </table>
   </div>
 
   <div class="card">
     <h2>Recall@K 可视化（越高越好）</h2>
-    <div class='bar-row'><div class='bar-label'>纯 Dense（向量召回）</div><div class='bar' style='width:100.0%;background:#f59e0b'></div><div class='bar-val'>100.0%</div></div><div class='bar-row'><div class='bar-label'>纯 BM25（关键词召回）</div><div class='bar' style='width:100.0%;background:#3b82f6'></div><div class='bar-val'>100.0%</div></div><div class='bar-row'><div class='bar-label'>Dense+BM25+RRF</div><div class='bar' style='width:100.0%;background:#8b5cf6'></div><div class='bar-val'>100.0%</div></div><div class='bar-row'><div class='bar-label'>RRF+Rerank（完整链路）</div><div class='bar' style='width:100.0%;background:#10b981'></div><div class='bar-val'>100.0%</div></div>
+    <div class='bar-row'><div class='bar-label'>纯 Dense（向量召回）</div><div class='bar-track'><div class='bar' style='width:92.86403085824494%;background:#f59e0b'></div></div><div class='bar-val'>86.7%</div></div><div class='bar-row'><div class='bar-label'>纯 BM25（关键词召回）</div><div class='bar-track'><div class='bar' style='width:7.146683810136076%;background:#3b82f6'></div></div><div class='bar-val'>6.7%</div></div><div class='bar-row'><div class='bar-label'>Dense+BM25+RRF</div><div class='bar-track'><div class='bar' style='width:100.0%;background:#8b5cf6'></div></div><div class='bar-val'>93.3%</div></div><div class='bar-row'><div class='bar-label'>RRF+Rerank（完整链路）</div><div class='bar-track'><div class='bar' style='width:100.0%;background:#10b981'></div></div><div class='bar-val'>93.3%</div></div>
   </div>
 
   <div class="card">
     <h2>历史对比（完整链路 RRF+Rerank）</h2>
     <table>
       <tr><th>时间戳</th><th>Recall@5</th><th>Precision@5</th><th>MRR@5</th></tr>
-      <tr><td>2026-08-27 20:41:27</td><td>100.0%</td><td>20.0%</td><td>0.9167</td></tr>
+      <tr><td>2026-08-27 20:41:27</td><td>100.0%</td><td>20.0%</td><td>0.9167</td></tr><tr><td>2026-08-27 20:44:41</td><td>100.0%</td><td>20.0%</td><td>0.9167</td></tr><tr><td>2026-08-28 15:48:30</td><td>50.0%</td><td>10.0%</td><td>0.4000</td></tr><tr><td>2026-08-28 16:00:02</td><td>50.0%</td><td>10.0%</td><td>0.4250</td></tr><tr><td>2026-08-28 16:03:45</td><td>50.0%</td><td>10.0%</td><td>0.4750</td></tr><tr><td>2026-08-28 16:08:09</td><td>50.0%</td><td>10.0%</td><td>0.4750</td></tr><tr><td>2026-08-28 16:10:57</td><td>45.0%</td><td>9.0%</td><td>0.4500</td></tr><tr><td>2026-08-28 16:16:06</td><td>60.0%</td><td>12.0%</td><td>0.6000</td></tr><tr><td>2026-08-28 16:18:31</td><td>60.0%</td><td>12.0%</td><td>0.5167</td></tr>
     </table>
   </div>
 
@@ -53,22 +54,7 @@
     <h2>评估集示例（自动构建）</h2>
     <table>
       <tr><th>用例</th><th style="text-align:left">查询</th><th style="text-align:left">预期命中文档</th></tr>
-      <tr><td>case-1</td><td style='text-align:left'>Regularization I: Dropout</td><td style='text-align:left;color:#6b7280'>Regularization I: Dropout
-During training, randoml</td></tr><tr><td>case-2</td><td style='text-align:left'>Other Asynchronous Function Calls { #other-asynchr</td><td style='text-align:left;color:#6b7280'>## Other Asynchronous Function Calls { #other-asyn</td></tr><tr><td>case-3</td><td style='text-align:left'>Async Tests { #async-tests }</td><td style='text-align:left;color:#6b7280'># Async Tests { #async-tests }  
-You have already </td></tr><tr><td>case-4</td><td style='text-align:left'>Introduction to</td><td style='text-align:left;color:#6b7280'>Introduction to 
-Deep
-Learning
-AlexanderAmini
-MIT </td></tr><tr><td>case-5</td><td style='text-align:left'>Class Support</td><td style='text-align:left;color:#6b7280'>Class Support
-· Software labs + office hours in Ga</td></tr><tr><td>case-6</td><td style='text-align:left'>loop forever</td><td style='text-align:left;color:#6b7280'>Gradient Descent
-import tensorflow as tf
-Algorithm</td></tr><tr><td>case-7</td><td style='text-align:left'>排查步骤</td><td style='text-align:left;color:#6b7280'>## 排查步骤  
-### 步骤1: 获取当前时间
-**工具**: `get_current_tim</td></tr><tr><td>case-8</td><td style='text-align:left'>Mini-batches while training</td><td style='text-align:left;color:#6b7280'>Mini-batches while training
-More accurate estimati</td></tr><tr><td>case-9</td><td style='text-align:left'>Closing the Mobile</td><td style='text-align:left;color:#6b7280'>Closing the Mobile 
-Conversion Gap 
-Since mobile t</td></tr><tr><td>case-10</td><td style='text-align:left'>Empirical Loss</td><td style='text-align:left;color:#6b7280'>Empirical Loss
-The empirical loss measures the tot</td></tr>
+      <tr><td>r1</td><td style='text-align:left'>用 FastAPI 写后端时，怎么给接口加身份校验？</td><td style='text-align:left;color:#6b7280'>FastAPI 身份校验/依赖注入相关</td></tr><tr><td>r2</td><td style='text-align:left'>FastAPI 处理并发请求有什么要注意的？</td><td style='text-align:left;color:#6b7280'>FastAPI 异步并发相关</td></tr><tr><td>r3</td><td style='text-align:left'>生产环境部署 FastAPI 服务时，接口要不要放反代后面？</td><td style='text-align:left;color:#6b7280'>FastAPI 反向代理相关</td></tr><tr><td>r4</td><td style='text-align:left'>做用户界面设计时，为什么有时候按钮按下去好像有用其实没反应，这种设计有什么问题？</td><td style='text-align:left;color:#6b7280'>UX 设计中的安慰剂按钮</td></tr><tr><td>r5</td><td style='text-align:left'>线上购物网站结账时用户老是不付钱，购物车流失很严重，一般是什么原因？</td><td style='text-align:left;color:#6b7280'>购物车流失原因分析</td></tr><tr><td>r6</td><td style='text-align:left'>做交互设计的时候，用户操作完界面的响应速度和反馈怎么把握比较好？</td><td style='text-align:left;color:#6b7280'>交互设计的响应时间与行为反馈</td></tr><tr><td>r7</td><td style='text-align:left'>扁平化设计风格到底是怎么回事，有什么特点？</td><td style='text-align:left;color:#6b7280'>扁平化设计与配色</td></tr><tr><td>r8</td><td style='text-align:left'>怎么用 HTTP 条件请求做缓存，服务器返回 304 是什么意思？</td><td style='text-align:left;color:#6b7280'>HTTP 条件请求/缓存语义</td></tr><tr><td>r9</td><td style='text-align:left'>HTTP 里 GET 和 POST 请求的语义区别是什么？</td><td style='text-align:left;color:#6b7280'>HTTP 请求方法语义</td></tr><tr><td>r10</td><td style='text-align:left'>训练神经网络的时候梯度下降是怎么一步步更新权重的？</td><td style='text-align:left;color:#6b7280'>梯度下降/权重更新</td></tr>
     </table>
   </div>
 </div>

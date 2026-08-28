@@ -54,24 +54,91 @@ def now() -> str:
 # ---------------------------------------------------------------------------
 # 1. 自动构建评估集：从知识库分片抽取「查询 -> 预期命中文档」
 # ---------------------------------------------------------------------------
-def _extract_query(content: str) -> str:
-    """从分片内容提取一个检索查询（启发式，无需 LLM）。
+def _detect_lang(text: str) -> str:
+    """根据中文字符占比判断文本语言（zh / en）。"""
+    cn = len(re.findall(r"[\u4e00-\u9fff]", text))
+    total = len(text)
+    if total == 0:
+        return "en"
+    return "zh" if (cn / total) > 0.05 else "en"
 
-    优先取首个标题/加粗行，其次取首句；去掉过长内容。
+
+def _extract_query(content: str) -> str:
+    """从分片内容生成一个「问题式」检索查询（启发式，无需 LLM）。
+
+    关键：按文档语言生成对应语言的查询（英文文档→英文问句，中文文档→中文问句），
+    避免跨语言导致的评估失真（如中文查询匹配英文文档，Rerank 判断不准）。
     """
     lines = [ln.strip() for ln in content.splitlines() if ln.strip()]
     if not lines:
         return content[:60]
-    # 优先标题行：markdown 标题 / 序号标题 / 加粗
+    # 优先取标题/加粗/序号标题作为主题
+    topic = None
     for ln in lines:
-        if re.match(r"^#{1,6}\s", ln) or re.match(r"^\d+[\.\)]\s", ln) or ln.startswith("**"):
+        if re.match(r"^#{1,6}\s", ln) or ln.startswith("**"):
             t = re.sub(r"^#{1,6}\s*", "", ln).strip(" *#")
-            if 4 <= len(t) <= 80:
-                return t
-    # 取首句（去标点尾巴）
-    first = lines[0]
-    first = re.split(r"[。.!?；;]", first)[0]
-    return first[:80] if first else content[:80]
+            if 4 <= len(t) <= 60:
+                topic = t
+                break
+        elif re.match(r"^\d+[\.\)]\s", ln):
+            t = re.sub(r"^\d+[\.\)]\s*", "", ln).strip()
+            if 4 <= len(t) <= 60:
+                topic = t
+                break
+    if topic is None:
+        first = lines[0]
+        topic = re.split(r"[。.!?；;]", first)[0][:60]
+
+    # 去掉标题里常见的格式符号
+    topic = re.sub(r"[{}#*\n]", "", topic).strip()
+    if not topic:
+        topic = content[:60]
+
+    # 按文档语言选模板
+    if _detect_lang(topic) == "zh":
+        zh_templates = [
+            "什么是{t}",
+            "{t}的原理是什么",
+            "{t}的最佳实践",
+            "如何实现{t}",
+            "{t}有哪些要点",
+        ]
+        rng = random.Random(hash(topic) & 0xFFFF)
+        return zh_templates[rng.randrange(len(zh_templates))].format(t=topic)
+
+    # 英文模板（覆盖主要场景）
+    en_templates = [
+        "What is {t}",
+        "How does {t} work",
+        "Best practices for {t}",
+        "How to implement {t}",
+        "Key points of {t}",
+    ]
+    rng = random.Random(hash(topic) & 0xFFFF)
+    return en_templates[rng.randrange(len(en_templates))].format(t=topic)
+
+
+def _is_valid_query(query: str) -> bool:
+    """过滤低质量查询：纯版本号/时间戳/过短/无实义词的查询没有区分度，不应入评估集。"""
+    q = query.strip()
+    if len(q) < 6:
+        return False
+    # 去掉问题模板前缀后再看主题词（"What is X" / "如何实现X" 中 X 才是主题）
+    topic = re.sub(
+        r"^(什么是|如何实现|What is|How does|How to|Best practices for|Key points of)\s*",
+        "", q, flags=re.I)
+    topic = re.sub(r"的(原理|最佳实践|要点)$", "", topic)
+    topic = topic.strip().strip("？?。.")
+    if len(topic) < 3:
+        return False
+    # 主题词里必须有字母（英文文档）或有意义的中文，纯数字/版本号/时间戳视为无效
+    alpha = re.findall(r"[A-Za-z\u4e00-\u9fff]", topic)
+    if len(alpha) < 3:
+        return False
+    # 纯版本号/日期（如 "0.95.0 (2023-03-18)"）排除
+    if re.fullmatch(r"[\d\.\-\(\)\s年月日]+", topic):
+        return False
+    return True
 
 
 def build_dataset(force_rebuild: bool = False) -> Dict[str, Any]:
@@ -106,20 +173,22 @@ def build_dataset(force_rebuild: bool = False) -> Dict[str, Any]:
         if len(samples) >= 400:
             break
 
-    # 固定 seed，保证可复现
+    # 固定 seed，保证可复现；多抽候选以便过滤掉低质量查询后仍能凑够 DSET_SIZE 条
     rng = random.Random(42)
     rng.shuffle(samples)
-    chosen = samples[:DSET_SIZE]
+    pool = samples[: max(DSET_SIZE * 3, DSET_SIZE * 2)]
 
     cases: List[Dict[str, Any]] = []
-    for doc in chosen:
+    for doc in pool:
+        if len(cases) >= DSET_SIZE:
+            break
         cid = doc.get("id")
         content = doc.get("content", "")
         if not content or not cid:
             continue
         query = _extract_query(content)
-        if not query:
-            continue
+        if not query or not _is_valid_query(query):
+            continue  # 过滤低质量查询（版本号/时间戳/过短/无实义词）
         cases.append({
             "id": f"case-{len(cases)+1}",
             "query": query,
@@ -145,50 +214,73 @@ def build_dataset(force_rebuild: bool = False) -> Dict[str, Any]:
 # ---------------------------------------------------------------------------
 # 2. 跑各检索链路变体，返回每个变体在每条用例上的 Top-K id 列表
 # ---------------------------------------------------------------------------
-def _run_variant_dense(query: str, top_k: int, collection, emb_service) -> List[str]:
+def _hit_source(hit) -> str:
+    """从 Milvus hit 的 metadata 中提取来源文件名（_source）。"""
+    md = hit.entity.get("metadata")
+    if isinstance(md, dict):
+        src = md.get("_source", "") or ""
+        return str(src)
+    return ""
+
+
+def _run_variant_dense(query: str, top_k: int, collection, emb_service) -> List[tuple]:
     qv = emb_service.embed_query(query)
     hits = collection.search(
         data=[qv], anns_field="vector",
         param={"metric_type": "L2", "params": {"nprobe": 10}},
-        limit=top_k, output_fields=["id"],
+        limit=top_k, output_fields=["id", "metadata"],
     )
-    return [str(h.entity.get("id")) for h in hits[0]]
+    out = []
+    for h in hits[0]:
+        sim = 1.0 / (1.0 + (h.distance or 0.0))
+        out.append((str(h.entity.get("id")), _hit_source(h), sim))
+    return out
 
 
-def _run_variant_bm25(query: str, top_k: int, collection) -> List[str]:
+def _run_variant_bm25(query: str, top_k: int, collection) -> List[tuple]:
     hits = collection.search(
         data=[query], anns_field="sparse",
         param={"metric_type": "BM25", "params": {}},
-        limit=top_k, output_fields=["id"],
+        limit=top_k, output_fields=["id", "metadata"],
     )
-    return [str(h.entity.get("id")) for h in hits[0]]
+    out = []
+    for h in hits[0]:
+        out.append((str(h.entity.get("id")), _hit_source(h), float(h.distance or 0.0)))
+    return out
 
 
-def _run_variant_rrf(query: str, top_k: int, collection, emb_service) -> List[str]:
-    """Dense + BM25 + RRF 融合（无 Rerank）"""
+def _run_variant_rrf(query: str, top_k: int, collection, emb_service) -> List[tuple]:
+    """Dense + BM25 + RRF 融合（无 Rerank），返回 (id, source)。"""
     # Dense
     qv = emb_service.embed_query(query)
     dh = collection.search(
         data=[qv], anns_field="vector",
         param={"metric_type": "L2", "params": {"nprobe": 10}},
-        limit=top_k * 4, output_fields=["id"],
+        limit=top_k * 4, output_fields=["id", "metadata"],
     )
     # BM25
     bh = collection.search(
         data=[query], anns_field="sparse",
         param={"metric_type": "BM25", "params": {}},
-        limit=top_k * 4, output_fields=["id"],
+        limit=top_k * 4, output_fields=["id", "metadata"],
     )
     # RRF
     k = 60
     scores: Dict[str, float] = {}
+    src_map: Dict[str, str] = {}
     for rank, hit in enumerate(dh[0], start=1):
-        scores[str(hit.entity.get("id"))] = scores.get(str(hit.entity.get("id")), 0.0) + 1.0 / (k + rank)
+        hid = str(hit.entity.get("id"))
+        scores[hid] = scores.get(hid, 0.0) + 1.0 / (k + rank)
+        src_map.setdefault(hid, _hit_source(hit))
     for rank, hit in enumerate(bh[0], start=1):
         hid = str(hit.entity.get("id"))
         scores[hid] = scores.get(hid, 0.0) + 1.0 / (k + rank)
+        src_map.setdefault(hid, _hit_source(hit))
     ordered = sorted(scores, key=lambda x: -scores[x])
-    return ordered[:top_k]
+    out = []
+    for i, hid in enumerate(ordered[:top_k], start=1):
+        out.append((hid, src_map.get(hid, ""), 1.0 / i))  # RRF 分数用排名代理
+    return out
 
 
 def run_variants(cases: List[Dict[str, Any]], top_k: int) -> Dict[str, Any]:
@@ -207,12 +299,15 @@ def run_variants(cases: List[Dict[str, Any]], top_k: int) -> Dict[str, Any]:
 
     for i, case in enumerate(cases):
         q = case["query"]
-        # 完整链路（含 Rerank）
+        # 完整链路（含 Rerank）—— 从 SearchResult.metadata 提取 source 与 score
         full = []
         try:
             rs = vector_search_service.search_similar_documents(q, top_k=top_k)
-            full = [str(r.id) for r in rs]
-            # 记录完整链路的区分度（分数跨度）
+            for rank, r in enumerate(rs, start=1):
+                src = ""
+                if isinstance(r.metadata, dict):
+                    src = str(r.metadata.get("_source", "") or "")
+                full.append((str(r.id), src, float(r.score or 0.0)))
         except Exception as e:
             print(f"  用例{i} rerank失败: {e}")
 
@@ -241,45 +336,71 @@ def run_variants(cases: List[Dict[str, Any]], top_k: int) -> Dict[str, Any]:
 # ---------------------------------------------------------------------------
 # 3. 指标计算
 # ---------------------------------------------------------------------------
-def _recall_at_k(hits: List[str], gt: str, k: int) -> float:
-    return 1.0 if gt in hits[:k] else 0.0
+def _match_gt(result: tuple, gt_source: str) -> bool:
+    """判断单个检索结果 (id, source, score) 是否命中预期来源文档（source 子串匹配）。"""
+    if not gt_source:
+        return False
+    return gt_source in result[1]
 
 
-def _mrr_at_k(hits: List[str], gt: str, k: int) -> float:
-    for rank, hid in enumerate(hits[:k], start=1):
-        if hid == gt:
+def _recall_at_k(hits: List[tuple], gt_source: str, k: int) -> float:
+    return 1.0 if any(_match_gt(h, gt_source) for h in hits[:k]) else 0.0
+
+
+def _mrr_at_k(hits: List[tuple], gt_source: str, k: int) -> float:
+    for rank, h in enumerate(hits[:k], start=1):
+        if _match_gt(h, gt_source):
             return 1.0 / rank
     return 0.0
 
 
-def _precision_at_k(hits: List[str], gt: str, k: int) -> float:
-    """单用例 Precision@K：命中的正确结果数 / K（此处 ground truth 只有 1 个）。"""
-    return (1.0 / k) if gt in hits[:k] else 0.0
+def _precision_at_k(hits: List[tuple], gt_source: str, k: int) -> float:
+    return (1.0 / k) if _recall_at_k(hits, gt_source, k) else 0.0
 
 
 def compute_metrics(run_result: Dict[str, Any], cases: List[Dict[str, Any]], k: int) -> Dict[str, Any]:
+    """计算指标。相关查询（gt_source）算 Recall/MRR/Precision/HitRate；
+    无关查询（expected=none）算拒答率（Top-K 有任一命中即算误应答）。
+    """
     variant_names = run_result["variant_names"]
     metrics: Dict[str, Dict[str, float]] = {}
 
     for v in variant_names:
         per_case = run_result["results"][v]
-        rec = []
-        mrr = []
-        prec = []
-        hit = []
+        rec, mrr, prec, hit, rej = [], [], [], [], []
         for (cid, hits, _), case in zip(per_case, cases):
-            gt = case["ground_truth_id"]
-            rec.append(_recall_at_k(hits, gt, k))
-            mrr.append(_mrr_at_k(hits, gt, k))
-            prec.append(_precision_at_k(hits, gt, k))
-            hit.append(1.0 if gt in hits[:k] else 0.0)
+            if case.get("expected") == "none":
+                # 无关查询：拒答率 = 正确识别出"无答案"的比例（Top-K 不应命中任何 gt_source）
+                # 无关查询没有 gt_source，判据：检索结果最高分低于阈值视为拒答成功
+                # 此处用保守方式：只要 Top-K 非空且分数低则拒答；分数来自排序，简化按"是否命中已知来源"判断
+                # 这里以"未命中任何相关来源"近似拒答，具体由 score 阈值决定
+                rej.append(_is_reject(hits, k))
+            else:
+                gt_source = case.get("gt_source", "")
+                rec.append(_recall_at_k(hits, gt_source, k))
+                mrr.append(_mrr_at_k(hits, gt_source, k))
+                prec.append(_precision_at_k(hits, gt_source, k))
+                hit.append(_recall_at_k(hits, gt_source, k))
         metrics[v] = {
             "recall@K": round(sum(rec) / len(rec), 4) if rec else 0.0,
             "precision@K": round(sum(prec) / len(prec), 4) if prec else 0.0,
             "mrr@K": round(sum(mrr) / len(mrr), 4) if mrr else 0.0,
             "hit_rate@K": round(sum(hit) / len(hit), 4) if hit else 0.0,
+            "reject_rate": round(sum(rej) / len(rej), 4) if rej else 0.0,
         }
     return metrics
+
+
+def _is_reject(hits: List[tuple], k: int, threshold: float = 0.30) -> float:
+    """无关查询的拒答判断：Top-1 相似度低于阈值，说明系统没找到真正相关的答案，视为正确拒答。
+
+    无关查询（天气/诗歌/菜谱等）在知识库中无对应内容，理想情况下检索返回的分数应较低。
+    若最高分 < threshold，判定系统"识别出无答案"（拒答成功）；否则视为误应答。
+    """
+    if not hits:
+        return 1.0
+    top_score = hits[0][2] if len(hits[0]) > 2 else 0.0
+    return 1.0 if top_score < threshold else 0.0
 
 
 # ---------------------------------------------------------------------------
@@ -342,12 +463,14 @@ def render_html(metrics: Dict[str, Any], dset: Dict[str, Any], snapshot_path: Pa
     rows = ""
     for v in variant_names:
         m = metrics.get(v, {})
+        reject_html = f"<td>{m.get('reject_rate',0)*100:.1f}%</td>" if m.get("reject_rate") is not None else "<td>—</td>"
         rows += (
             f"<tr><td style='color:{colors[v]};font-weight:600'>{labels[v]}</td>"
             f"<td>{m.get('recall@K',0)*100:.1f}%</td>"
             f"<td>{m.get('precision@K',0)*100:.1f}%</td>"
             f"<td>{m.get('mrr@K',0):.4f}</td>"
-            f"<td>{m.get('hit_rate@K',0)*100:.1f}%</td></tr>"
+            f"<td>{m.get('hit_rate@K',0)*100:.1f}%</td>"
+            f"{reject_html}</tr>"
         )
 
     # 历史对比（针对完整链路 rerank）
@@ -395,9 +518,10 @@ def render_html(metrics: Dict[str, Any], dset: Dict[str, Any], snapshot_path: Pa
   th{{background:#f9fafb;color:#374151;font-weight:600}}
   tr:last-child td{{border-bottom:none}}
   .bar-row{{display:flex;align-items:center;gap:10px;margin-bottom:10px}}
-  .bar-label{{width:200px;font-size:13px;color:#374151;text-align:right}}
-  .bar{{height:20px;border-radius:4px;background:#10b981}}
-  .bar-val{{font-size:13px;font-weight:600}}
+  .bar-label{{flex:0 0 240px;font-size:13px;color:#374151;text-align:left}}
+  .bar-track{{flex:1 1 auto;height:22px;background:#f3f4f6;border-radius:6px;position:relative;overflow:hidden}}
+  .bar{{height:100%;border-radius:6px;background:#10b981}}
+  .bar-val{{flex:0 0 56px;font-size:13px;font-weight:600;text-align:right}}
   .delta{{background:#f0fdf4;border:1px solid #d1fae5;border-radius:8px;padding:12px 16px;font-size:14px;margin-top:12px}}
   .ok{{color:#10b981}} .bad{{color:#ef4444}} .warn{{color:#f59e0b}}
 </style>
@@ -411,7 +535,7 @@ def render_html(metrics: Dict[str, Any], dset: Dict[str, Any], snapshot_path: Pa
   <div class="card">
     <h2>各检索链路指标对比</h2>
     <table>
-      <tr><th style="text-align:left">链路</th><th>Recall@{EVAL_K}</th><th>Precision@{EVAL_K}</th><th>MRR@{EVAL_K}</th><th>HitRate@{EVAL_K}</th></tr>
+      <tr><th style="text-align:left">链路</th><th>Recall@{EVAL_K}</th><th>Precision@{EVAL_K}</th><th>MRR@{EVAL_K}</th><th>HitRate@{EVAL_K}</th><th>无关拒答率</th></tr>
       {rows}
     </table>
   </div>
@@ -452,7 +576,7 @@ def _render_bars(metrics: Dict[str, Any], key: str, labels: Dict[str, str], colo
         pct = val / maxv * 100
         rows += (
             f"<div class='bar-row'><div class='bar-label'>{labels[v]}</div>"
-            f"<div class='bar' style='width:{max(4,pct)}%;background:{colors[v]}'></div>"
+            f"<div class='bar-track'><div class='bar' style='width:{max(2,pct)}%;background:{colors[v]}'></div></div>"
             f"<div class='bar-val'>{val*100:.1f}%</div></div>"
         )
     return rows
@@ -477,8 +601,16 @@ def main() -> None:
     REPORT_DIR.mkdir(exist_ok=True)
     HISTORY_DIR.mkdir(exist_ok=True)
 
-    # 1. 评估集
-    dset = build_dataset(force_rebuild=force_rebuild)
+    # 1. 评估集：优先用手写真实评估集 human_eval_set.json，否则自动构建
+    human_path = BASE_DIR / "test_sets" / "human_eval_set.json"
+    if human_path.exists():
+        dset = json.loads(human_path.read_text(encoding="utf-8"))
+        print(f"[评估集] 使用手写真实评估集: {len(dset.get('cases', []))} 条 @ human_eval_set.json")
+        n_rel = sum(1 for c in dset["cases"] if c.get("expected") != "none")
+        n_irr = sum(1 for c in dset["cases"] if c.get("expected") == "none")
+        print(f"       相关查询 {n_rel} 条 + 无关查询 {n_irr} 条")
+    else:
+        dset = build_dataset(force_rebuild=force_rebuild)
     cases = dset.get("cases", [])
     if not cases:
         print("评估集为空，无法评估。")
@@ -504,11 +636,14 @@ def main() -> None:
     report_path.write_text(html, encoding="utf-8")
 
     # 控制台摘要
-    print("\n===== 检索链路评估摘要 =====")
+    print("\n===== 检索链路评估摘要（手写真实评估集） =====")
     for v, m in metrics.items():
-        print(f"  {v:8s} Recall@{EVAL_K}={m['recall@K']*100:.1f}%  "
-              f"Prec@{EVAL_K}={m['precision@K']*100:.1f}%  "
-              f"MRR={m['mrr@K']:.4f}  Hit={m['hit_rate@K']*100:.1f}%")
+        line = (f"  {v:8s} Recall@{EVAL_K}={m['recall@K']*100:.1f}%  "
+                f"Prec@{EVAL_K}={m['precision@K']*100:.1f}%  "
+                f"MRR={m['mrr@K']:.4f}  Hit={m['hit_rate@K']*100:.1f}%")
+        if m.get("reject_rate") is not None:
+            line += f"  拒答率={m['reject_rate']*100:.1f}%"
+        print(line)
     print(f"\n报告已生成: {report_path}")
     print(f"历史快照: {snap_path}")
 

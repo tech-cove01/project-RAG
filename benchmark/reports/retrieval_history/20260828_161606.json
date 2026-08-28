@@ -1,0 +1,33 @@
+{
+  "timestamp": "2026-08-28 16:16:06",
+  "metrics": {
+    "dense": {
+      "recall@K": 0.65,
+      "precision@K": 0.13,
+      "mrr@K": 0.485,
+      "hit_rate@K": 0.65
+    },
+    "bm25": {
+      "recall@K": 0.75,
+      "precision@K": 0.15,
+      "mrr@K": 0.6917,
+      "hit_rate@K": 0.75
+    },
+    "rrf": {
+      "recall@K": 0.75,
+      "precision@K": 0.15,
+      "mrr@K": 0.61,
+      "hit_rate@K": 0.75
+    },
+    "rerank": {
+      "recall@K": 0.6,
+      "precision@K": 0.12,
+      "mrr@K": 0.6,
+      "hit_rate@K": 0.6
+    }
+  },
+  "extra": {
+    "dset_size": 20,
+    "top_k": 5
+  }
+}

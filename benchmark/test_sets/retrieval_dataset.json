@@ -3,128 +3,128 @@
     "source": "自动从知识库分片抽取（固定 seed=42 可复现）",
     "purpose": "RAG 检索链路召回/准确率评估",
     "structure": "query 为查询，ground_truth_id 为预期命中的分片 id",
-    "created_at": "2026-08-27 20:40:29"
+    "created_at": "2026-08-28 16:15:24"
   },
   "cases": [
     {
       "id": "case-1",
-      "query": "Regularization I: Dropout",
-      "ground_truth_id": "8e5ed5d6-2354-48b4-bee7-4106b7e7615b",
-      "ground_truth_preview": "Regularization I: Dropout\nDuring training, randomly set some"
+      "query": "Key points of Combat Shopping Cart Abandonment | by Sudar Ganes",
+      "ground_truth_id": "1bd7db01-28d3-4a7f-9455-99700d5162bf",
+      "ground_truth_preview": "Combat Shopping Cart Abandonment | by Sudar Ganes\n13\nNow tha"
     },
     {
       "id": "case-2",
-      "query": "Other Asynchronous Function Calls { #other-asynchronous-function-calls }",
-      "ground_truth_id": "563d4033-7aa9-435f-91d5-230178533b4a",
-      "ground_truth_preview": "## Other Asynchronous Function Calls { #other-asynchronous-f"
+      "query": "How to implement The7 Minute",
+      "ground_truth_id": "0a35dcab-5708-409c-bf17-74df20a41d8d",
+      "ground_truth_preview": "The7 Minute\nWorkout\n12highintensitybodyweightexercises.30\nse"
     },
     {
       "id": "case-3",
-      "query": "Async Tests { #async-tests }",
-      "ground_truth_id": "a57d6bb2-1496-4c61-bb75-b396f8bfc1de",
-      "ground_truth_preview": "# Async Tests { #async-tests }  \nYou have already seen how t"
+      "query": "How does The Placebo in UX Design | by Oliver McGough work",
+      "ground_truth_id": "11117639-f4d8-4c0f-9709-1dd2370a1979",
+      "ground_truth_preview": "The Placebo in UX Design | by Oliver McGough\n7\nDespite every"
     },
     {
       "id": "case-4",
-      "query": "Introduction to",
-      "ground_truth_id": "8894fd03-22df-447d-9692-20b10d965544",
-      "ground_truth_preview": "Introduction to \nDeep\nLearning\nAlexanderAmini\nMIT 6.S191\nJan"
+      "query": "Best practices for Features  features",
+      "ground_truth_id": "1b7a1a95-066d-4177-b435-6dee6385d8f7",
+      "ground_truth_preview": "## Features { #features }  \n- **Path Operation Explorer** - "
     },
     {
       "id": "case-5",
-      "query": "Class Support",
-      "ground_truth_id": "4f509649-6e6a-4f6c-a600-0cdebbce01b0",
-      "ground_truth_preview": "Class Support\n· Software labs + office hours in GatherTown\nP"
+      "query": "How does –Ian MacKaye, member of Fugazi and co-owner of Dischord Reco work",
+      "ground_truth_id": "18b73f62-f548-4ecc-9247-beae1cea7996",
+      "ground_truth_preview": "–Ian MacKaye, member of Fugazi and co-owner of Dischord Reco"
     },
     {
       "id": "case-6",
-      "query": "loop forever",
-      "ground_truth_id": "f8027e52-9744-4759-bf71-7c29abe602ea",
-      "ground_truth_preview": "Gradient Descent\nimport tensorflow as tf\nAlgorithm\nInitializ"
+      "query": "How to implement Languige: English •",
+      "ground_truth_id": "0cee2d96-f56b-43fe-95b9-9c72dffa3229",
+      "ground_truth_preview": "Languige: English •\nWelcometoTwitter.\nPhono, omail or userna"
     },
     {
       "id": "case-7",
-      "query": "排查步骤",
-      "ground_truth_id": "daa96d1e-79f3-4483-bbd6-f4916122168f",
-      "ground_truth_preview": "## 排查步骤  \n### 步骤1: 获取当前时间\n**工具**: `get_current_time`\n**目的**:"
+      "query": "Key points of Attraction in Interaction Design: Creating Love at First Sig",
+      "ground_truth_id": "1d2f8b2c-9f55-4fc0-a1a7-dd29a9d11c11",
+      "ground_truth_preview": "Attraction in Interaction Design: Creating Love at First Sig"
     },
     {
       "id": "case-8",
-      "query": "Mini-batches while training",
-      "ground_truth_id": "c1272bdc-5a14-4944-90f2-d3152aa45fce",
-      "ground_truth_preview": "Mini-batches while training\nMore accurate estimation of grad"
+      "query": "How to implement 0.115.14 (2025-06-26)",
+      "ground_truth_id": "21de9687-1cdc-4480-881b-c0870939f07d",
+      "ground_truth_preview": "## 0.115.14 (2025-06-26)  \n### Fixes  \n### Docs  \n### Transl"
     },
     {
       "id": "case-9",
-      "query": "Closing the Mobile",
-      "ground_truth_id": "a00417a1-0420-4dba-9247-8cc30f22fa38",
-      "ground_truth_preview": "Closing the Mobile \nConversion Gap \nSince mobile traffic ove"
+      "query": "Best practices for Building the Foundation for Collaborative UX Design",
+      "ground_truth_id": "1439a31f-0c8a-4294-a565-232b125579ad",
+      "ground_truth_preview": "Building the Foundation for Collaborative UX Design\n29\ning u"
     },
     {
       "id": "case-10",
-      "query": "Empirical Loss",
-      "ground_truth_id": "740b0918-a845-4ada-8ab3-d25deb92eeea",
-      "ground_truth_preview": "Empirical Loss\nThe empirical loss measures the total loss ov"
+      "query": "How does web framework in Ruby for writing real-world applications work",
+      "ground_truth_id": "04c0d410-4a3b-4d4b-8f69-f4ac40ae71ab",
+      "ground_truth_preview": "web framework in Ruby for writing real-world applications \nq"
     },
     {
       "id": "case-11",
-      "query": "Additional Status Codes { #additional-status-codes }",
-      "ground_truth_id": "f410c0f3-2ad9-455c-a528-156d6d718265",
-      "ground_truth_preview": "# Additional Status Codes { #additional-status-codes }  \nBy "
+      "query": "Best practices for eleog ede1",
+      "ground_truth_id": "26626c88-3966-4c39-bb9e-027e1640a873",
+      "ground_truth_preview": "eleog ede1\nTimesTen In-Memory Database\nLifecycle Management."
     },
     {
       "id": "case-12",
-      "query": "1. Initialize weights randomly ~N(0, o2)",
-      "ground_truth_id": "82eada56-4cb6-4948-91c6-9e6f5d5f2d44",
-      "ground_truth_preview": "Stochastic Gradient\nt Descent\nAlgorithm\n1. Initialize weight"
+      "query": "What is Combining information  combining-information",
+      "ground_truth_id": "273c8ddb-ef32-419f-b700-3f342c451736",
+      "ground_truth_preview": "## Combining information { #combining-information }  \nYou ca"
     },
     {
       "id": "case-13",
-      "query": "Lecture",
-      "ground_truth_id": "4bda609b-07e7-40b2-9568-c90c9c5ab8f8",
-      "ground_truth_preview": "Lecture\nSchedule\nIntrotoDeepLearning\nDeep Sequence Modeling\n"
+      "query": "How to implement may well understand the system far better than a technical",
+      "ground_truth_id": "298d8a7d-7429-4f59-b72c-b7da4577d5d1",
+      "ground_truth_preview": "may well understand the system far better than a technical \n"
     },
     {
       "id": "case-14",
-      "query": "常见原因分析",
-      "ground_truth_id": "568b8d96-45a1-43e0-9535-47247ffa9a61",
-      "ground_truth_preview": "## 常见原因分析  \n### 原因1: 死循环或无限递归\n**特征**:\n- 单个进程CPU占用接近100%\n- 应用"
+      "query": "Key points of How to Launch Your UX Career And Get Paid\b",
+      "ground_truth_id": "05c40c48-79f8-402b-aadf-7b88e2b6afcf",
+      "ground_truth_preview": "How to Launch Your UX Career And Get Paid\b\n17\nwell, but can "
     },
     {
       "id": "case-15",
-      "query": "## Additional media types for the main response { #additional-media-types-for-th",
-      "ground_truth_id": "14f8a03c-d638-40ed-9cf9-b34d46c6957e",
-      "ground_truth_preview": "## Additional media types for the main response { #additiona"
+      "query": "Best practices for ⬆ Update coverage[toml] requirement from <7",
+      "ground_truth_id": "17ad641f-4f35-40f5-b256-4f77c7f90daa",
+      "ground_truth_preview": "* ⬆ Update coverage[toml] requirement from <7.0,>=6.5.0 to >"
     },
     {
       "id": "case-16",
-      "query": "This document is subject to BCP 78 and the IETF Trust's Legal",
-      "ground_truth_id": "453728a2-afee-4d16-97b5-da22767b7e25",
-      "ground_truth_preview": "This document is subject to BCP 78 and the IETF Trust's Lega"
+      "query": "How does Use UI Design Patterns as a Baseline work",
+      "ground_truth_id": "0ace40f1-af5b-4090-873b-93d761bb3d1c",
+      "ground_truth_preview": "Visual Direction in Interaction Design\n65\nRadio buttons in o"
     },
     {
       "id": "case-17",
-      "query": "Setting the Learning",
-      "ground_truth_id": "1f4cea0e-dcc0-4e65-a3c9-2453e094d2cf",
-      "ground_truth_preview": "Setting the Learning\nRate\nSmall learning rate converges slow"
+      "query": "Key points of Try FastAPI Cloud  try-fastapi-cloud",
+      "ground_truth_id": "067cfc85-14d6-4e32-b851-f7359c3686dd",
+      "ground_truth_preview": "## Try FastAPI Cloud { #try-fastapi-cloud }  \nThe main fundi"
     },
     {
       "id": "case-18",
-      "query": "15",
-      "ground_truth_id": "543c3e0f-4776-4096-be25-4773c35892f0",
-      "ground_truth_preview": "15.3. Successful 2xx\n 15.3.1. 200 OK\n 15.3.2. 201 Created\n 1"
+      "query": "How does 🌐 Add Turkish translation for `docs/tr/docs/advanced/index work",
+      "ground_truth_id": "1f4df964-1418-410b-94fd-d21e9b1787fb",
+      "ground_truth_preview": "* 🌐 Add Turkish translation for `docs/tr/docs/advanced/index"
     },
     {
       "id": "case-19",
-      "query": "紧急处理措施",
-      "ground_truth_id": "b934b9de-5e8b-4575-9f95-86f4e818feae",
-      "ground_truth_preview": "## 紧急处理措施  \n### 立即操作(5分钟内)\n1. **重启高内存实例**: 快速释放内存,恢复服务\n2. **"
+      "query": "How does Default Settings work",
+      "ground_truth_id": "11e35caf-5b77-42b4-96e4-920e9208542d",
+      "ground_truth_preview": "Reducing Friction for a Smooth Experience\n86\nsaves the user "
     },
     {
       "id": "case-20",
-      "query": "HTTPX { #httpx }",
-      "ground_truth_id": "b685d3ac-d8e1-4510-a45b-23f533d8ead1",
-      "ground_truth_preview": "## HTTPX { #httpx }  \nEven if your **FastAPI** application u"
+      "query": "Key points of sure you're choosing realistic, engaging images",
+      "ground_truth_id": "1c8474af-205c-4c6f-bdce-1e959d93d233",
+      "ground_truth_preview": "sure you're choosing realistic, engaging images. For landing"
     }
   ]
 }
