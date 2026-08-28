@@ -40,8 +40,10 @@ EXT_TYPE = {
 }
 
 
-def collect_files(data_dir: Path, types: List[str], limit: int) -> List[Path]:
-    """按类型和数量收集待入库文件，按 (类型, 文件名) 排序保证稳定顺序。"""
+def collect_files(data_dir: Path, types: List[str], limit: int, excludes: List[str] = None) -> List[Path]:
+    """按类型和数量收集待入库文件，按 (类型, 文件名) 排序保证稳定顺序。
+    excludes: 文件名包含任一关键词的文件将被排除（如跳过需 OCR 的大 PDF）。"""
+    excludes = excludes or []
     files = []
     for f in data_dir.rglob("*"):
         if not f.is_file():
@@ -51,6 +53,8 @@ def collect_files(data_dir: Path, types: List[str], limit: int) -> List[Path]:
         if t is None:
             continue
         if types and t not in types:
+            continue
+        if any(k in f.name for k in excludes):
             continue
         files.append((t, f))
     files.sort(key=lambda x: (x[0], x[1].name))
@@ -187,6 +191,7 @@ def main() -> None:
     ap.add_argument("--types", default="", help="逗号分隔类型: md,txt,pdf,img")
     ap.add_argument("--limit", type=int, default=0, help="只入库前 N 个文件")
     ap.add_argument("--files", default="", help="指定具体文件路径（逗号分隔，优先于 types/limit）")
+    ap.add_argument("--exclude", default="", help="排除文件名包含这些关键词的文件（逗号分隔）")
     ap.add_argument("--json", default="bulk_ingest_result.json", help="结果 JSON 输出路径")
     args = ap.parse_args()
 
@@ -210,7 +215,8 @@ def main() -> None:
                 print(f"  警告: 文件不存在，跳过 {fp}")
         print(f"指定 {len(files)} 个文件")
     else:
-        files = collect_files(data_dir, types, args.limit)
+        excludes = [k.strip() for k in args.exclude.split(",") if k.strip()]
+        files = collect_files(data_dir, types, args.limit, excludes)
 
     type_stats: Dict[str, int] = {}
     for f in files:

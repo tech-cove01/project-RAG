@@ -482,11 +482,18 @@ class DataCleaningService:
                     desc = None
                     ok = False
                     try:
+                        from concurrent.futures import ThreadPoolExecutor, TimeoutError as _ImgTimeout
+
                         from app.services.rapid_ocr_service import rapid_ocr_service
 
-                        local_text = rapid_ocr_service.ocr_bytes(img["bytes"])
+                        # 页面内图片 OCR 用线程池 + 超时保护：单张图片卡死（onnxruntime 死锁）即跳过
+                        with ThreadPoolExecutor(max_workers=1) as ex:
+                            fut = ex.submit(rapid_ocr_service.ocr_bytes, img["bytes"])
+                            local_text = fut.result(timeout=20)
                         if local_text:
                             desc, ok = local_text, True
+                    except _ImgTimeout:
+                        logger.warning(f"页面内图片 OCR 超时，跳过 (page {page_num})")
                     except Exception as e:
                         logger.warning(f"页面图片本地 OCR 异常: {e}")
                     if not ok and self.vlm.enabled:
