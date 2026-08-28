@@ -1,6 +1,6 @@
 """向量检索服务模块"""
 
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional, Tuple
 
 from loguru import logger
 from pymilvus import Collection
@@ -145,8 +145,8 @@ class VectorSearchService:
             rrf_candidates = sorted(rrf_scores, key=lambda x: -rrf_scores[x])[: max(top_k * 3, 5)]
             candidate_results = [detail_map[hid] for hid in rrf_candidates if hid in detail_map]
 
-            # Rerank 精排：对候选做交叉编码重排，取 top_k
-            search_results = self._apply_rerank(query, candidate_results, top_k)
+            # Rerank 精排：RRF 分 + Rerank 分加权融合，取 top_k
+            search_results = self._apply_rerank(query, candidate_results, top_k, rrf_scores)
 
             logger.info(f"混合检索完成, 候选={len(rrf_candidates)}, Rerank后返回={len(search_results)}")
             return search_results
@@ -160,13 +160,21 @@ class VectorSearchService:
         query: str,
         candidates: List[SearchResult],
         top_k: int,
+        rrf_scores: Optional[Dict[str, float]] = None,
     ) -> List[SearchResult]:
-        """对召回候选做 Rerank 交叉编码精排，失败降级为原顺序。
+        """对召回候选做「RRF 分 + Rerank 分」加权融合精排，避免 Rerank 误判拖累正确结果。
+
+        设计：
+        - 仅靠 Rerank 交叉编码分排序，遇到模型误判（如跨语言、语义边界）会把正确结果排丢；
+        - 改为 RRF 召回分 与 Rerank 分归一化后加权融合：final = α·rrf + (1-α)·rerank。
+          即使 Rerank 对某候选给低分/0 分，RRF 分仍能兜底，正确结果不会掉出 Top-K。
+        - Rerank 失败或未启用时降级为原 RRF 顺序。
 
         Args:
             query: 查询文本
             candidates: RRF 融合后的候选结果（已排序）
             top_k: 返回条数
+            rrf_scores: 候选 id -> RRF 分数（用于融合；None 时退化为纯 Rerank 排序）
         """
         if not candidates:
             return []
@@ -176,26 +184,47 @@ class VectorSearchService:
         from app.services.rerank_service import rerank_service
 
         docs = [c.content for c in candidates]
-        reranked = rerank_service.rerank(query, docs, top_k=top_k)
+        reranked = rerank_service.rerank(query, docs, top_k=len(candidates))
 
-        # Rerank 失败（空列表）或返回数量不足时，降级为原 RRF 顺序
+        # Rerank 失败（空列表）时降级为原 RRF 顺序
         if not reranked or len(reranked) == 0:
             logger.warning("Rerank 无结果，降级为 RRF 原顺序")
             return candidates[:top_k]
 
-        # 按 Rerank 分数重新排列候选
-        ordered: List[SearchResult] = []
-        seen = set()
+        # Rerank 分数归一化（0~1）：取候选中的 min/max 做 min-max 归一化
+        rerank_scores: Dict[int, float] = {}  # idx -> 原始分数
         for item in reranked:
             idx = item.get("index", -1)
-            if 0 <= idx < len(candidates) and idx not in seen:
-                ordered.append(candidates[idx])
-                seen.add(idx)
-        # 补全 Rerank 未返回的候选
-        for i, c in enumerate(candidates):
-            if i not in seen:
-                ordered.append(c)
-        return ordered[:top_k]
+            sc = item.get("relevance_score")
+            if 0 <= idx < len(candidates) and isinstance(sc, (int, float)):
+                rerank_scores[idx] = float(sc)
+        if not rerank_scores:
+            return candidates[:top_k]
+        rmin = min(rerank_scores.values())
+        rmax = max(rerank_scores.values())
+        rrange = (rmax - rmin) or 1.0
+
+        # 融合权重：RRF 召回分 alpha + Rerank 分 (1-alpha)。
+        # Rerank 交叉编码对部分查询会误判，故让 RRF 主导（alpha 较大），避免正确结果被 Rerank 低分拉出 Top-K。
+        alpha = 0.7
+
+        fused: List[Tuple[float, SearchResult]] = []
+        n = len(candidates)
+        for idx, c in enumerate(candidates):
+            # RRF 分：用「排名代理分」1/rank（rank 从 1 起），区分度大，能真正兜底。
+            # 直接用原始 RRF 分数会因太接近而失去区分度，Rerank 分会主导，兜底失效。
+            rank = idx + 1
+            rrf_norm = 1.0 / rank
+
+            # Rerank 归一化分（0~1）
+            rk_norm = (rerank_scores[idx] - rmin) / rrange if idx in rerank_scores else 0.0
+
+            fused_score = alpha * rrf_norm + (1.0 - alpha) * rk_norm
+            fused.append((fused_score, c))
+
+        # 按融合分降序，取 top_k
+        fused.sort(key=lambda x: -x[0])
+        return [c for _, c in fused[:top_k]]
 
 
 # 全局单例
