@@ -669,6 +669,89 @@ body {
     text-transform: uppercase;
 }
 
+/* ---------- Retrieval Eval ---------- */
+.eval-intro {
+    color: var(--ink-soft);
+    max-width: 52rem;
+    margin-bottom: var(--sp-3);
+    line-height: 1.8;
+}
+
+.eval-link {
+    color: var(--brand);
+    font-weight: 600;
+    text-decoration: none;
+    border-bottom: 1px solid var(--brand);
+}
+
+.eval-link:hover {
+    color: var(--brand-soft);
+    border-color: var(--brand-soft);
+}
+
+.eval-table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    overflow-x: auto;
+}
+
+.eval-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+
+.eval-table th,
+.eval-table td {
+    padding: 0.9rem var(--sp-2);
+    text-align: center;
+    border-bottom: 1px solid var(--line);
+}
+
+.eval-table thead th {
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+    background: var(--surface-2);
+}
+
+.eval-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.eval-table tbody tr:hover {
+    background: var(--surface-2);
+}
+
+.eval-cell-name {
+    text-align: left;
+    font-weight: 500;
+    color: var(--ink);
+}
+
+.eval-best {
+    color: var(--brand);
+    font-weight: 600;
+}
+
+.eval-good {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.eval-note {
+    margin-top: var(--sp-3);
+    color: var(--ink-soft);
+    max-width: 52rem;
+    line-height: 1.8;
+}
+
+.eval-note strong {
+    color: var(--brand);
+}
+
 /* ---------- Run Records ---------- */
 .runs-grid {
     display: grid;

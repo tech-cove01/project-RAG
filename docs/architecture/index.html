@@ -22,6 +22,7 @@
                 <a href="#overview">概览</a>
                 <a href="#highlights">核心亮点</a>
                 <a href="#architecture">系统架构</a>
+                <a href="#eval">检索效果</a>
                 <a href="#tech">技术栈</a>
                 <a href="#prototype">Dify 原型</a>
                 <a href="#runs">运行实录</a>
@@ -129,6 +130,39 @@
                 <article class="hl-item">
                     <div class="hl-index">01</div>
                     <div class="hl-body">
+                        <h3 class="hl-title">多模态 RAG 数据接入与入库稳定性</h3>
+                        <p class="hl-text">
+                            构建多模态 RAG 链路，支持 PDF、图片与表格，全自动去噪清洗、按语义边界分块、
+                            加密 PDF 安全跳过；解决纯图片 PDF（单份 106 页）入库时 OCR 死锁卡死，采用
+                            单页超时跳过处理；处理嵌入批量上限与超长片段自动拆分，最终入库 90 个多格式
+                            文档、共 2199 个分片。
+                        </p>
+                        <div class="hl-tags">
+                            <span>多模态</span><span>OCR</span><span>去噪清洗</span><span>语义分块</span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="hl-item">
+                    <div class="hl-index">02</div>
+                    <div class="hl-body">
+                        <h3 class="hl-title">检索链路调优与质量评估体系</h3>
+                        <p class="hl-text">
+                            Dense 稠密 + BM25 稀疏混合检索 + RRF 融合 + bge-reranker 精排，提升专有名词与
+                            语义召回精度；搭建可复用的检索质量评估体系，自动构建评估集输出 HTML 报告并保存
+                            历史快照支持前后对比；手写真实用户风格评估集，据此定位并修复 Rerank 重排负优化，
+                            改为 RRF+Rerank 加权融合，召回率由 87% 提升至 93%；实现无答案识别双层拒答，
+                            top1 相似度低于 0.45 直接拒答，0.45~0.6 区间交由 LLM 结合相关度分数语义判断。
+                        </p>
+                        <div class="hl-tags">
+                            <span>RRF</span><span>bge-reranker</span><span>评估体系</span><span>无答案识别</span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="hl-item">
+                    <div class="hl-index">03</div>
+                    <div class="hl-body">
                         <h3 class="hl-title">Agentic RAG 与复杂任务诊断</h3>
                         <p class="hl-text">
                             基于 LangGraph 构建 RAG 问答与 Plan-Execute-Replan 双工作流，重复/高频问题命中
@@ -143,7 +177,7 @@
                 </article>
 
                 <article class="hl-item">
-                    <div class="hl-index">02</div>
+                    <div class="hl-index">04</div>
                     <div class="hl-body">
                         <h3 class="hl-title">Agentic RAG 与运维经验自学习闭环</h3>
                         <p class="hl-text">
@@ -159,7 +193,7 @@
                 </article>
 
                 <article class="hl-item">
-                    <div class="hl-index">03</div>
+                    <div class="hl-index">05</div>
                     <div class="hl-body">
                         <h3 class="hl-title">多级缓存与长会话性能优化</h3>
                         <p class="hl-text">
@@ -174,7 +208,7 @@
                 </article>
 
                 <article class="hl-item">
-                    <div class="hl-index">04</div>
+                    <div class="hl-index">06</div>
                     <div class="hl-body">
                         <h3 class="hl-title">智能降级与统一可观测体系</h3>
                         <p class="hl-text">
@@ -189,7 +223,7 @@
                 </article>
 
                 <article class="hl-item">
-                    <div class="hl-index">05</div>
+                    <div class="hl-index">07</div>
                     <div class="hl-body">
                         <h3 class="hl-title">运维知识图谱可视化</h3>
                         <p class="hl-text">
@@ -261,10 +295,62 @@
             </div>
         </section>
 
+        <!-- ===================== RETRIEVAL EVAL ===================== -->
+        <section class="section section-alt" id="eval">
+            <div class="section-head">
+                <span class="section-no">04</span>
+                <div class="section-title-wrap">
+                    <h2 class="section-title">检索效果评估</h2>
+                    <p class="section-sub">Retrieval Evaluation</p>
+                </div>
+            </div>
+            <p class="eval-intro">
+                基于手写真实用户风格评估集（15 条相关查询 + 5 条无关查询，覆盖 FastAPI / UX / HTTP / 深度学习），
+                对比 4 条检索链路在 Top-5 下的召回率、MRR 与无关拒答率。完整报告见
+                <a href="retrieval_report.html" target="_blank" rel="noopener noreferrer" class="eval-link">检索效果评估报告 →</a>
+            </p>
+            <div class="eval-table-wrap">
+                <table class="eval-table">
+                    <thead>
+                        <tr>
+                            <th>检索链路</th>
+                            <th>Recall@5</th>
+                            <th>MRR@5</th>
+                            <th>HitRate@5</th>
+                            <th>无关拒答率</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="eval-cell-name">纯 Dense（向量召回）</td>
+                            <td>86.7%</td><td>0.602</td><td>86.7%</td><td>0.0%</td>
+                        </tr>
+                        <tr>
+                            <td class="eval-cell-name">纯 BM25（关键词召回）</td>
+                            <td>6.7%</td><td>0.022</td><td>6.7%</td><td class="eval-good">100%</td>
+                        </tr>
+                        <tr>
+                            <td class="eval-cell-name">Dense + BM25 + RRF</td>
+                            <td>86.7%</td><td>0.613</td><td>86.7%</td><td>0.0%</td>
+                        </tr>
+                        <tr>
+                            <td class="eval-cell-name eval-best">RRF + bge-reranker（完整链路）</td>
+                            <td class="eval-best">93.3%</td><td class="eval-best">0.656</td><td class="eval-best">93.3%</td><td>0.0%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="eval-note">
+                结论：语义检索（Dense）对口语化查询召回强，关键词检索（BM25）擅长无关拒答，
+                <strong>RRF+Rerank 完整链路综合最优</strong>（Recall 93.3%、MRR 0.656），
+                兼顾专有名词匹配与语义召回，并通过 Rerank 精排进一步提升排序质量。
+            </p>
+        </section>
+
         <!-- ===================== TECH STACK ===================== -->
         <section class="section section-alt" id="tech">
             <div class="section-head">
-                <span class="section-no">04</span>
+                <span class="section-no">05</span>
                 <div class="section-title-wrap">
                     <h2 class="section-title">技术栈</h2>
                     <p class="section-sub">Tech Stack</p>
@@ -287,7 +373,7 @@
         <!-- ===================== DIFY PROTOTYPE ===================== -->
         <section class="section section-alt" id="prototype">
             <div class="section-head">
-                <span class="section-no">05</span>
+                <span class="section-no">06</span>
                 <div class="section-title-wrap">
                     <h2 class="section-title">Dify 原型探索</h2>
                     <p class="section-sub">Prototype</p>
@@ -310,7 +396,7 @@
         <!-- ===================== RUN RECORDS ===================== -->
         <section class="section" id="runs">
             <div class="section-head">
-                <span class="section-no">06</span>
+                <span class="section-no">07</span>
                 <div class="section-title-wrap">
                     <h2 class="section-title">运行实录</h2>
                     <p class="section-sub">Run Records</p>
