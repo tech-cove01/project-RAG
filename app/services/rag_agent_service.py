@@ -88,13 +88,15 @@ class RagAgentService:
         Args:
             streaming: 是否启用流式输出，默认为 True
         """
-        self.model_name = config.siliconflow_model  # 硅基流动模型（用于日志展示）
+        self.model_name = config.siliconflow_rag_model  # RAG 问答专用模型（免费 8B，降成本）
         self.streaming = streaming
         self.system_prompt = self._build_system_prompt()
 
 
-        # 生成 LLM 使用硅基流动（性价比高、配额充足）
-        self.model = llm_factory.create_siliconflow_model(temperature=0.7, streaming=streaming)
+        # 生成 LLM 使用硅基流动（RAG 问答用免费模型，与 AIOps 生成模型分离）
+        self.model = llm_factory.create_siliconflow_model(
+            model=config.siliconflow_rag_model, temperature=0.7, streaming=streaming
+        )
 
         # 定义基础工具（与 AIOps Planner/Executor 使用同一套默认本地工具）
         self.tools = list(DEFAULT_LOCAL_AGENT_TOOLS)

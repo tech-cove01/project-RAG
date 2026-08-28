@@ -34,7 +34,9 @@ class Settings(BaseSettings):
     # 相比 DashScope 免费配额更充足、性价比更高
     siliconflow_api_key: str = ""
     siliconflow_base_url: str = "https://api.siliconflow.cn/v1"
-    siliconflow_model: str = "Qwen/Qwen3.5-27B"  # 性价比最高（输入¥0.60/输出¥4.80 每百万token）
+    siliconflow_model: str = "Qwen/Qwen3.5-27B"  # AIOps 生成 LLM：性价比最高（输入¥0.60/输出¥4.80 每百万token）
+    # RAG 问答专用模型：免费（降低问答成本，与 AIOps 分离）
+    siliconflow_rag_model: str = "Qwen/Qwen3-8B"  # 硅基流动免费通用对话模型
     # 硅基流动嵌入模型（免费、1024 维，与 Milvus collection 维度匹配）
     siliconflow_embedding_model: str = "BAAI/bge-m3"
 
